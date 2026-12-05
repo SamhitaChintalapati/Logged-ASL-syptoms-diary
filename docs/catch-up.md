@@ -15,6 +15,7 @@ To continue in a new conversation, paste: "Read docs/catch-up.md and continue."
 - Repository: https://github.com/SamhitaChintalapati/Logged-ASL-syptoms-diary
 - Pull requests:
   - #1 Landing page (merged into dev): https://github.com/SamhitaChintalapati/Logged-ASL-syptoms-diary/pull/1
+  - #7 AI team agents (into dev): https://github.com/SamhitaChintalapati/Logged-ASL-syptoms-diary/pull/7
 - Issues: #2 Quick log entry, #3 Diary list with category filter,
   #4 Edit or delete an entry, #5 Printable summary for visits,
   #6 Easy to use design
@@ -72,7 +73,8 @@ To continue in a new conversation, paste: "Read docs/catch-up.md and continue."
   VERIFY: Which tests to write and which commands to run.
 - Step 13 in progress on feature/ai-team: all four agents saved
   (qa-tester from the course; the other three written by Claude in the same
-  style and checked). Next: commit, push, pull request into dev, merge.
+  style and checked). PR #7 opened with a buddy review comment.
+  Next: merge PR #7, switch to dev and sync, then start a new conversation.
 
 - The repository name is not all lowercase (Logged-ASL-syptoms-diary).
   We are keeping it, because renaming changes every link.
