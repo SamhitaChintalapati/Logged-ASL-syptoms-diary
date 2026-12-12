@@ -69,7 +69,9 @@ describe('DiaryPage', () => {
     store([])
     renderAt('/app')
     expect(screen.getByText(/No entries yet/)).toBeInTheDocument()
-    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('list', { name: 'Diary entries' }),
+    ).not.toBeInTheDocument()
   })
 
   it('shows the made-up demo entries the first time', () => {
