@@ -29,7 +29,7 @@ function AboutPage() {
             A learning project
           </h2>
           <p className="mt-3 leading-relaxed">
-            Logged was made by Samhita in the METY Foundation course. It is a
+            Logged was made by a student in the METY Foundation course. It is a
             learning project, not a medical product.
           </p>
         </section>

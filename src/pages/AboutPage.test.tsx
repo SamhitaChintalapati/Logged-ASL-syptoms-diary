@@ -39,6 +39,7 @@ describe('AboutPage', () => {
     expect(main).toHaveTextContent(
       'For education only. Not medical advice. In an emergency, call your local emergency number.',
     )
+    expect(main).not.toHaveTextContent('Samhita')
     expect(main).toHaveTextContent('All data is made up')
     expect(main).toHaveTextContent('saved only in this browser')
     expect(
