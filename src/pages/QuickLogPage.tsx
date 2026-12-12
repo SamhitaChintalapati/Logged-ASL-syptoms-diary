@@ -14,7 +14,7 @@ import {
 // One large, tappable choice. The real radio input stays in the page (hidden
 // visually) so keyboard and screen reader users get normal radio behaviour.
 const choice =
-  'flex min-h-14 cursor-pointer items-center justify-center rounded-lg border-2 border-slate-400 bg-white px-4 text-xl font-semibold text-slate-900 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-800 has-[:checked]:text-white has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-800'
+  'relative flex min-h-14 cursor-pointer items-center justify-center rounded-lg border-2 border-slate-400 bg-white px-4 text-xl font-semibold text-slate-900 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-800 has-[:checked]:text-white has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-800'
 
 const errorText = 'mt-2 font-semibold text-red-800'
 
@@ -35,6 +35,15 @@ function QuickLogPage() {
     setErrors(found)
     if (Object.keys(found).length > 0) {
       setSaved(false)
+      // Move to the first thing to fix, so it is on screen.
+      const first = (['date', 'category', 'rating', 'note'] as const).find(
+        (field) => found[field],
+      )
+      if (first) {
+        event.currentTarget
+          .querySelector<HTMLElement>(`[name="${first}"]`)
+          ?.focus()
+      }
       return
     }
     try {
@@ -64,23 +73,6 @@ function QuickLogPage() {
           Entries are saved only in this browser.
         </p>
 
-        <div role="alert">
-          {saveFailed && (
-            <p className="mt-6 rounded-lg border-2 border-slate-400 px-4 py-3 text-xl font-semibold">
-              Sorry, the entry could not be saved in this browser. Please try
-              again.
-            </p>
-          )}
-        </div>
-
-        <div role="status" className="mt-6">
-          {saved && (
-            <p className="rounded-lg border-2 border-blue-800 bg-blue-50 px-4 py-3 text-xl font-semibold">
-              Entry saved.
-            </p>
-          )}
-        </div>
-
         <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-10">
           <div>
             <label htmlFor="date" className="block text-2xl font-semibold">
@@ -88,6 +80,7 @@ function QuickLogPage() {
             </label>
             <input
               id="date"
+              name="date"
               type="date"
               value={date}
               max={today}
@@ -169,6 +162,7 @@ function QuickLogPage() {
             </label>
             <textarea
               id="note"
+              name="note"
               value={note}
               maxLength={NOTE_MAX_LENGTH}
               rows={3}
@@ -181,19 +175,36 @@ function QuickLogPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-4">
-            <button
-              type="submit"
-              className="inline-flex min-h-14 items-center rounded-lg bg-blue-800 px-8 text-xl font-semibold text-white hover:bg-blue-900 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-blue-800"
-            >
-              Save
-            </button>
-            <Link
-              to="/app"
-              className="inline-flex min-h-14 items-center rounded-lg border-2 border-blue-800 px-8 text-xl font-semibold text-blue-800 hover:bg-blue-50 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-blue-800"
-            >
-              Back to diary
-            </Link>
+          <div className="space-y-4">
+            <div role="alert">
+              {saveFailed && (
+                <p className="rounded-lg border-2 border-slate-400 px-4 py-3 text-xl font-semibold">
+                  Sorry, the entry could not be saved in this browser. Please
+                  try again.
+                </p>
+              )}
+            </div>
+            <div role="status">
+              {saved && (
+                <p className="rounded-lg border-2 border-blue-800 bg-blue-50 px-4 py-3 text-xl font-semibold">
+                  Entry saved.
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-4">
+              <button
+                type="submit"
+                className="inline-flex min-h-14 items-center rounded-lg bg-blue-800 px-8 text-xl font-semibold text-white hover:bg-blue-900 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-blue-800"
+              >
+                Save
+              </button>
+              <Link
+                to="/app"
+                className="inline-flex min-h-14 items-center rounded-lg border-2 border-blue-800 px-8 text-xl font-semibold text-blue-800 hover:bg-blue-50 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-blue-800"
+              >
+                Back to diary
+              </Link>
+            </div>
           </div>
         </form>
       </div>

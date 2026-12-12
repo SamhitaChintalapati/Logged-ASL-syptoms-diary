@@ -87,6 +87,25 @@ describe('QuickLogPage', () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBe('[]')
   })
 
+  it('moves to the first missing choice when Save is pressed', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('radio', { name: 'Speech' }))
+    save()
+    expect(screen.getByRole('radio', { name: '1' })).toHaveFocus()
+  })
+
+  it('shows "Entry saved." right next to the Save button', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('radio', { name: 'Speech' }))
+    fireEvent.click(screen.getByRole('radio', { name: '3' }))
+    save()
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Entry saved.')
+    expect(status.nextElementSibling).toContainElement(
+      screen.getByRole('button', { name: 'Save' }),
+    )
+  })
+
   it('does not accept a future date', () => {
     renderPage()
     fireEvent.change(screen.getByLabelText('Date'), {
