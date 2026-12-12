@@ -24,11 +24,13 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
 - Phase 2 foundations: done 2026-12-12 (PR #8).
 - Phase 3a agent files: done 2026-12-12 on feature/ai-team-v2.
 - Phase 3c page 1, Quick log (/app/log, Issue #2): built on feature/quick-log.
-- NEXT: Phase 3c page 2, Diary list with filter (#3).
+- Phase 3c page 1 merged into dev (PR #10).
+- Phase 3c page 2, Diary list with filter (/app, Issue #3): built on feature/diary-list.
+- NEXT: Phase 3c page 3, Edit and delete entries (#4).
 
 Last checked: 2026-12-12. All work is on dev;
 main and test only have the first setup commit. lint, typecheck, test
-(32 tests) and build all pass on feature/quick-log.
+(53 tests) and build all pass on feature/diary-list.
 
 ## Week 1
 
@@ -56,7 +58,7 @@ main and test only have the first setup commit. lint, typecheck, test
 | --- | --- | --- |
 | C3.1 Four agent files exactly as in section D | FIXED | Replaced with section D versions (feature/ai-team-v2) |
 | C3.2 User stories and acceptance criteria in each Issue | OK | Nothing (comments on #2 to #6) |
-| C3.3 A page for every main feature, tested, accessible, phone size | PARTIAL | Quick log done (/app/log). Still to build: diary list with filter, edit/delete, visit summary (one branch and PR each) |
+| C3.3 A page for every main feature, tested, accessible, phone size | PARTIAL | Quick log (/app/log) and diary list with filter (/app) done. Still to build: edit/delete, visit summary (one branch and PR each) |
 | C3.4 Mock data in src/mocks/ | FIXED | src/mocks/demoEntries.ts: 20 made-up entries for "Sam, 58", loaded the first time the app opens |
 | C3.5 About page | MISSING | Build it |
 
