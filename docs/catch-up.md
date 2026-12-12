@@ -15,7 +15,7 @@ To continue in a new conversation, paste: "Read docs/catch-up.md and continue."
 - Repository: https://github.com/SamhitaChintalapati/Logged-ASL-syptoms-diary
 - Pull requests:
   - #1 Landing page (merged into dev): https://github.com/SamhitaChintalapati/Logged-ASL-syptoms-diary/pull/1
-  - #7 AI team agents (into dev): https://github.com/SamhitaChintalapati/Logged-ASL-syptoms-diary/pull/7
+  - #7 AI team agents (merged into dev): https://github.com/SamhitaChintalapati/Logged-ASL-syptoms-diary/pull/7
 - Issues: #2 Quick log entry, #3 Diary list with category filter,
   #4 Edit or delete an entry, #5 Printable summary for visits,
   #6 Easy to use design
@@ -49,8 +49,9 @@ To continue in a new conversation, paste: "Read docs/catch-up.md and continue."
 
 ## Week 3: Specs, my AI team and my screens
 
-- [ ] 13. Four agents in .claude/agents on feature/ai-team, PR merged, new conversation
-- [ ] 14. User stories and acceptance criteria in each issue
+- [x] 13. Four agents in .claude/agents on feature/ai-team, PR #7 merged into dev
+- [x] 14. User stories and acceptance criteria in each issue (#2 to #6,
+      posted as comments, written with the product-manager agent)
 - [ ] 15. One feature branch and PR per main screen
 - [ ] 16. About page
 
@@ -71,10 +72,19 @@ To continue in a new conversation, paste: "Read docs/catch-up.md and continue."
   CONSTRAINTS: Rules: stack, no new packages, accessibility, no medical advice.
   DONE WHEN: Acceptance criteria someone could test.
   VERIFY: Which tests to write and which commands to run.
-- Step 13 in progress on feature/ai-team: all four agents saved
-  (qa-tester from the course; the other three written by Claude in the same
-  style and checked). PR #7 opened with a buddy review comment.
-  Next: merge PR #7, switch to dev and sync, then start a new conversation.
+- Step 13 done: qa-tester came from the course; the other three agents were
+  written by Claude in the same style and checked. PR #7 merged with a buddy
+  review comment.
+- Step 14 done. Decision: follow docs/brief.md, so entries live only in
+  browser local storage on one device, with no sign-in and no database.
+  The criteria were written for that. CLAUDE.md's Stack section still lists
+  Neon, Google sign-in and Stripe, so it should be brought in line with the brief.
+- #5 decision: a category with no entries in 90 days is left out of the summary.
+- #2 decision: notes can be up to 280 characters.
+- NEXT: step 15, one feature branch and PR per main screen (use the
+  5-part prompt template below).
+- This file has small changes on dev that are not committed yet. Commit them
+  on the next feature branch (never directly on dev).
 
 - The repository name is not all lowercase (Logged-ASL-syptoms-diary).
   We are keeping it, because renaming changes every link.
