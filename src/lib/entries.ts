@@ -86,27 +86,33 @@ function isEntry(value: unknown): value is Entry {
 }
 
 // Reads all entries from local storage. The first time, it starts with the
-// made-up demo entries for "Sam, 58".
+// made-up demo entries for "Sam, 58". If the browser blocks storage or the
+// saved data is broken, it returns an empty diary instead of crashing.
 export function loadEntries(storage: Storage = localStorage): Entry[] {
-  const saved = storage.getItem(STORAGE_KEY)
-  if (saved === null) {
-    const demo = demoEntries()
-    storage.setItem(STORAGE_KEY, JSON.stringify(demo))
-    return demo
-  }
   try {
+    const saved = storage.getItem(STORAGE_KEY)
+    if (saved === null) {
+      const demo = demoEntries()
+      storage.setItem(STORAGE_KEY, JSON.stringify(demo))
+      return demo
+    }
     const parsed: unknown = JSON.parse(saved)
     if (!Array.isArray(parsed)) return []
-    // Keep only the fields we know about.
-    return parsed
-      .filter(isEntry)
-      .map(({ id, date, category, rating, note }) => ({
-        id,
-        date,
-        category,
-        rating,
-        note,
-      }))
+    const seenIds = new Set<string>()
+    return (
+      parsed
+        .filter(isEntry)
+        // Each id may appear only once (edit and delete find entries by id).
+        .filter((entry) => !seenIds.has(entry.id) && seenIds.add(entry.id))
+        // Keep only the fields we know about.
+        .map(({ id, date, category, rating, note }) => ({
+          id,
+          date,
+          category,
+          rating,
+          note,
+        }))
+    )
   } catch {
     return []
   }
@@ -125,4 +131,28 @@ export function addEntry(
   const entries = [...loadEntries(storage), saved]
   storage.setItem(STORAGE_KEY, JSON.stringify(entries))
   return saved
+}
+
+// Newest date first. Entries with the same date: the one saved last comes
+// first (new entries are always added to the end of the saved list).
+export function sortNewestFirst(entries: Entry[]): Entry[] {
+  return entries
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) =>
+      a.entry.date === b.entry.date
+        ? b.index - a.index
+        : b.entry.date.localeCompare(a.entry.date),
+    )
+    .map(({ entry }) => entry)
+}
+
+// A YYYY-MM-DD date in words, for example "Saturday, 12 December 2026".
+export function formatDate(date: string): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
 }

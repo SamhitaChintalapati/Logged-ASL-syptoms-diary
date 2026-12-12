@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { demoEntries } from '../mocks/demoEntries.ts'
 import {
   addEntry,
+  formatDate,
   loadEntries,
   NOTE_MAX_LENGTH,
+  sortNewestFirst,
   STORAGE_KEY,
   todayString,
   validateEntry,
@@ -111,6 +113,26 @@ describe('local storage', () => {
     expect(loadEntries()).toEqual([{ id: 'x', ...good }])
   })
 
+  it('keeps only the first entry when two share an id', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([
+        { id: 'x', ...good },
+        { id: 'x', ...good, rating: 5 },
+      ]),
+    )
+    expect(loadEntries()).toEqual([{ id: 'x', ...good }])
+  })
+
+  it('returns an empty diary if the browser blocks storage', () => {
+    const blocked = {
+      getItem: () => {
+        throw new Error('SecurityError')
+      },
+    } as unknown as Storage
+    expect(loadEntries(blocked)).toEqual([])
+  })
+
   it('ignores broken or invalid stored data', () => {
     localStorage.setItem(STORAGE_KEY, 'not json')
     expect(loadEntries()).toEqual([])
@@ -119,5 +141,20 @@ describe('local storage', () => {
       JSON.stringify([{ id: 'x', ...good, rating: 99 }]),
     )
     expect(loadEntries()).toEqual([])
+  })
+})
+
+describe('sortNewestFirst', () => {
+  it('puts newer dates first, then the entry saved last', () => {
+    const a = { ...good, id: 'a', date: '2026-11-01' }
+    const b = { ...good, id: 'b', date: '2026-12-01' }
+    const c = { ...good, id: 'c', date: '2026-11-01' }
+    expect(sortNewestFirst([a, b, c]).map((e) => e.id)).toEqual(['b', 'c', 'a'])
+  })
+})
+
+describe('formatDate', () => {
+  it('writes the date in words', () => {
+    expect(formatDate('2026-12-12')).toBe('Saturday, 12 December 2026')
   })
 })
