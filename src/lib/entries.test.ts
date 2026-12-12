@@ -160,6 +160,7 @@ describe('sortNewestFirst', () => {
 describe('formatDate', () => {
   it('writes the date in words', () => {
     expect(formatDate('2026-12-12')).toBe('Saturday, 12 December 2026')
+    expect(formatDate('2026-12-12', true)).toBe('Sat, 12 Dec 2026')
   })
 })
 

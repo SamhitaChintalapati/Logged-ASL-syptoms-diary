@@ -26,12 +26,13 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
 - Phase 3c page 1, Quick log (/app/log, Issue #2): built on feature/quick-log.
 - Phase 3c page 1 merged into dev (PR #10).
 - Phase 3c page 2, Diary list with filter (/app, Issue #3): merged (PR #11).
-- Phase 3c page 3, Edit and delete (Issue #4): built on feature/edit-delete.
-- NEXT: Phase 3c page 4, Printable 90-day visit summary (#5).
+- Phase 3c page 3, Edit and delete (Issue #4): merged (PR #12).
+- Phase 3c page 4, Visit summary (/app/summary, Issue #5) and main navigation: built on feature/visit-summary. Demo summary prints on one page (checked with Chrome print to PDF).
+- NEXT: Phase 3d, About page (C3.5).
 
 Last checked: 2026-12-12. All work is on dev;
 main and test only have the first setup commit. lint, typecheck, test
-(73 tests) and build all pass on feature/edit-delete.
+(85 tests) and build all pass on feature/visit-summary.
 
 ## Week 1
 
@@ -59,7 +60,7 @@ main and test only have the first setup commit. lint, typecheck, test
 | --- | --- | --- |
 | C3.1 Four agent files exactly as in section D | FIXED | Replaced with section D versions (feature/ai-team-v2) |
 | C3.2 User stories and acceptance criteria in each Issue | OK | Nothing (comments on #2 to #6) |
-| C3.3 A page for every main feature, tested, accessible, phone size | PARTIAL | Quick log (/app/log), diary list with filter (/app) and edit/delete (/app/entries/<id>/edit) done. Still to build: visit summary (one branch and PR each) |
+| C3.3 A page for every main feature, tested, accessible, phone size | FIXED | Quick log (/app/log), diary list with filter (/app), edit/delete (/app/entries/<id>/edit), visit summary (/app/summary), main navigation. Full accessibility pass and Lighthouse score are Issue #6 |
 | C3.4 Mock data in src/mocks/ | FIXED | src/mocks/demoEntries.ts: 20 made-up entries for "Sam, 58", loaded the first time the app opens |
 | C3.5 About page | MISSING | Build it |
 

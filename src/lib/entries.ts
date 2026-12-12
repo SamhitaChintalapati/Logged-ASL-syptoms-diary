@@ -208,13 +208,14 @@ export function sortNewestFirst(entries: Entry[]): Entry[] {
     .map(({ entry }) => entry)
 }
 
-// A YYYY-MM-DD date in words, for example "Saturday, 12 December 2026".
-export function formatDate(date: string): string {
+// A YYYY-MM-DD date in words, for example "Saturday, 12 December 2026",
+// or "Sat, 12 Dec 2026" when short is true.
+export function formatDate(date: string, short = false): string {
   const [year, month, day] = date.split('-').map(Number)
   return new Date(year, month - 1, day).toLocaleDateString('en-GB', {
-    weekday: 'long',
+    weekday: short ? 'short' : 'long',
     day: 'numeric',
-    month: 'long',
+    month: short ? 'short' : 'long',
     year: 'numeric',
   })
 }
