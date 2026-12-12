@@ -81,8 +81,15 @@ To continue in a new conversation, paste: "Read docs/catch-up.md and continue."
   Neon, Google sign-in and Stripe, so it should be brought in line with the brief.
 - #5 decision: a category with no entries in 90 days is left out of the summary.
 - #2 decision: notes can be up to 280 characters.
-- NEXT: step 15, one feature branch and PR per main screen (use the
-  5-part prompt template below).
+- 2026-12-12: started the Weeks 1-6 catch-up plan, in phases. The
+  checklist and decisions are in docs/setup-status.md. Phases 0, 1, 2
+  and 3a are done (PR #8 foundations; feature/ai-team-v2 replaced the
+  agents with the course versions).
+- NEXT: Phase 3c (step 15). Build one page per feature on its own
+  feature branch with tests, using mock data in src/mocks/ and local
+  storage: #2 Quick log first, then #3, #4, #5, then the About page (3d).
+  STOP after each page so I can look at it, and ask "OK to merge?"
+  before merging each pull request.
 - This file has small changes on dev that are not committed yet. Commit them
   on the next feature branch (never directly on dev).
 
