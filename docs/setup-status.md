@@ -15,6 +15,8 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
   (as in docs/brief.md), then switch to a Neon database and Google login
   in Weeks 5 and 6. The brief will be updated then.
 - Agent files: replace mine with the exact section D versions.
+- About page: when the database or analytics arrive (Weeks 5-6), update
+  "Where the data comes from" on /about (it says nothing is sent to a server).
 
 ## Phases
 
@@ -27,12 +29,13 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
 - Phase 3c page 1 merged into dev (PR #10).
 - Phase 3c page 2, Diary list with filter (/app, Issue #3): merged (PR #11).
 - Phase 3c page 3, Edit and delete (Issue #4): merged (PR #12).
-- Phase 3c page 4, Visit summary (/app/summary, Issue #5) and main navigation: built on feature/visit-summary. Demo summary prints on one page (checked with Chrome print to PDF).
-- NEXT: Phase 3d, About page (C3.5).
+- Phase 3c page 4, Visit summary (/app/summary, Issue #5) and main navigation: merged (PR #13). Demo summary prints on one page (checked with Chrome print to PDF).
+- Phase 3d About page (/about): built on feature/about-page.
+- NEXT: Phase 4, Week 4 pipeline (ci-cd.yml, netlify.toml, /api/health, Netlify and GitHub settings).
 
 Last checked: 2026-12-12. All work is on dev;
 main and test only have the first setup commit. lint, typecheck, test
-(85 tests) and build all pass on feature/visit-summary.
+(87 tests) and build all pass on feature/about-page.
 
 ## Week 1
 
@@ -62,7 +65,7 @@ main and test only have the first setup commit. lint, typecheck, test
 | C3.2 User stories and acceptance criteria in each Issue | OK | Nothing (comments on #2 to #6) |
 | C3.3 A page for every main feature, tested, accessible, phone size | FIXED | Quick log (/app/log), diary list with filter (/app), edit/delete (/app/entries/<id>/edit), visit summary (/app/summary), main navigation. Full accessibility pass and Lighthouse score are Issue #6 |
 | C3.4 Mock data in src/mocks/ | FIXED | src/mocks/demoEntries.ts: 20 made-up entries for "Sam, 58", loaded the first time the app opens |
-| C3.5 About page | MISSING | Build it |
+| C3.5 About page | FIXED | /about: what the app is, learning project, disclaimer, where the data comes from; linked in the main navigation |
 
 ## Week 4
 

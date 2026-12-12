@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom'
+import AboutPage from './pages/AboutPage.tsx'
 import MainNav from './components/MainNav.tsx'
 import SafetyBanner from './components/SafetyBanner.tsx'
 import DiaryPage from './pages/DiaryPage.tsx'
@@ -14,6 +15,7 @@ function App() {
       <MainNav />
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/about" element={<AboutPage />} />
         <Route path="/app" element={<DiaryPage />} />
         <Route path="/app/log" element={<QuickLogPage />} />
         <Route path="/app/summary" element={<SummaryPage />} />
