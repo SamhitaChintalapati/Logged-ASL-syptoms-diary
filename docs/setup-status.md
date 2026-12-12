@@ -30,12 +30,13 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
 - Phase 3c page 2, Diary list with filter (/app, Issue #3): merged (PR #11).
 - Phase 3c page 3, Edit and delete (Issue #4): merged (PR #12).
 - Phase 3c page 4, Visit summary (/app/summary, Issue #5) and main navigation: merged (PR #13). Demo summary prints on one page (checked with Chrome print to PDF).
-- Phase 3d About page (/about): built on feature/about-page.
-- NEXT: Phase 4, Week 4 pipeline (ci-cd.yml, netlify.toml, /api/health, Netlify and GitHub settings).
+- Phase 3d About page (/about): merged (PR #14). Phase 3 done.
+- Phase 4a code part (ci-cd.yml, netlify.toml, /api/health, netlify-cli, @netlify/functions, db:migrate placeholder): built on feature/pipeline.
+- NEXT: Phase 4b browser steps E1 to E3 (you), then merge, then ruleset E4.
 
 Last checked: 2026-12-12. All work is on dev;
 main and test only have the first setup commit. lint, typecheck, test
-(87 tests) and build all pass on feature/about-page.
+(90 tests) and build all pass on feature/pipeline.
 
 ## Week 1
 
@@ -71,9 +72,9 @@ main and test only have the first setup commit. lint, typecheck, test
 
 | Item | Status | What we will do |
 | --- | --- | --- |
-| C4.1 ci-cd.yml and netlify.toml | MISSING | Add them exactly as in section D |
+| C4.1 ci-cd.yml and netlify.toml | FIXED | Added exactly as in section D (feature/pipeline) |
 | C4.2 Netlify secrets, 3 environments, variables and secrets | MISSING | Browser steps E1 to E3 (you do these) |
-| C4.3 netlify/functions/health.ts | MISSING | Add it |
+| C4.3 netlify/functions/health.ts | FIXED | GET /api/health returns { status: "ok", env: APP_ENV or "local" }, with tests |
 | C4.4 Quality check on PRs; dev/test/prod addresses; /api/health | MISSING | After C4.1 to C4.3 |
 | C4.5 Ruleset protect-main-test-dev | MISSING | Browser step E4 (you do it) |
 
