@@ -5,6 +5,7 @@ const links = [
   { to: '/app', label: 'Diary' },
   { to: '/app/log', label: 'New entry' },
   { to: '/app/summary', label: 'Visit summary' },
+  { to: '/about', label: 'About' },
 ]
 
 // The current page is underlined and marked for screen readers
