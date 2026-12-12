@@ -75,11 +75,17 @@ export function validateEntry(
   return errors
 }
 
+// Ids are made by the app: a UUID, or "demo-1" for the demo entries.
+export function isValidId(id: string): boolean {
+  return /^[A-Za-z0-9-]{1,64}$/.test(id)
+}
+
 function isEntry(value: unknown): value is Entry {
   if (typeof value !== 'object' || value === null) return false
   const entry = value as Entry
   return (
     typeof entry.id === 'string' &&
+    isValidId(entry.id) &&
     typeof entry.note === 'string' &&
     Object.keys(validateEntry(entry, '9999-12-31')).length === 0
   )
@@ -118,19 +124,75 @@ export function loadEntries(storage: Storage = localStorage): Entry[] {
   }
 }
 
+// The saved list exactly as stored, including any records the app cannot
+// show. Changes start from this, so saving never quietly erases a record.
+// Throws if the saved data cannot be read, so we never overwrite it.
+function readSaved(storage: Storage): unknown[] {
+  const saved = storage.getItem(STORAGE_KEY)
+  if (saved === null) return loadEntries(storage) // first time: demo entries
+  const parsed: unknown = JSON.parse(saved)
+  if (!Array.isArray(parsed)) throw new Error('Saved entries cannot be read')
+  return parsed
+}
+
+function hasId(value: unknown, id: string): boolean {
+  return isEntry(value) && value.id === id
+}
+
 // Saves one new entry. Throws if the entry is not valid, so nothing bad is
 // ever written to local storage.
 export function addEntry(
   entry: NewEntry,
   storage: Storage = localStorage,
 ): Entry {
+  checkEntry(entry)
+  const saved: Entry = { ...entry, id: crypto.randomUUID() }
+  saveEntries([...readSaved(storage), saved], storage)
+  return saved
+}
+
+export function getEntry(
+  id: string,
+  storage: Storage = localStorage,
+): Entry | undefined {
+  if (!isValidId(id)) return undefined
+  return loadEntries(storage).find((entry) => entry.id === id)
+}
+
+// Replaces an entry's values, keeping its id and its place in the list.
+// Throws if the entry is not valid or does not exist.
+export function updateEntry(
+  id: string,
+  entry: NewEntry,
+  storage: Storage = localStorage,
+): void {
+  checkEntry(entry)
+  const saved = readSaved(storage)
+  if (!saved.some((item) => hasId(item, id))) {
+    throw new Error('Entry not found')
+  }
+  saveEntries(
+    saved.map((item) => (hasId(item, id) ? { ...entry, id } : item)),
+    storage,
+  )
+}
+
+// Removes one entry. Every other saved record is kept exactly as it was.
+export function deleteEntry(id: string, storage: Storage = localStorage): void {
+  saveEntries(
+    readSaved(storage).filter((item) => !hasId(item, id)),
+    storage,
+  )
+}
+
+function checkEntry(entry: NewEntry): void {
   if (Object.keys(validateEntry(entry)).length > 0) {
     throw new Error('Entry is not valid')
   }
-  const saved: Entry = { ...entry, id: crypto.randomUUID() }
-  const entries = [...loadEntries(storage), saved]
+}
+
+function saveEntries(entries: unknown[], storage: Storage): void {
   storage.setItem(STORAGE_KEY, JSON.stringify(entries))
-  return saved
 }
 
 // Newest date first. Entries with the same date: the one saved last comes

@@ -2,12 +2,16 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { demoEntries } from '../mocks/demoEntries.ts'
 import {
   addEntry,
+  deleteEntry,
+  getEntry,
+  isValidId,
   formatDate,
   loadEntries,
   NOTE_MAX_LENGTH,
   sortNewestFirst,
   STORAGE_KEY,
   todayString,
+  updateEntry,
   validateEntry,
   type NewEntry,
 } from './entries.ts'
@@ -156,5 +160,75 @@ describe('sortNewestFirst', () => {
 describe('formatDate', () => {
   it('writes the date in words', () => {
     expect(formatDate('2026-12-12')).toBe('Saturday, 12 December 2026')
+  })
+})
+
+describe('updateEntry and deleteEntry', () => {
+  const a = { ...good, id: 'a' }
+  const b = { ...good, id: 'b', category: 'Breathing' as const }
+
+  beforeEach(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([a, b]))
+  })
+
+  it('finds one entry by id', () => {
+    expect(getEntry('b')).toEqual(b)
+    expect(getEntry('nope')).toBeUndefined()
+  })
+
+  it('updates in place, keeping the id', () => {
+    updateEntry('a', { ...good, rating: 5, note: 'Edited' })
+    expect(loadEntries()).toEqual([{ ...a, rating: 5, note: 'Edited' }, b])
+  })
+
+  it('refuses a bad update or an unknown id, and changes nothing', () => {
+    const before = localStorage.getItem(STORAGE_KEY)
+    expect(() => updateEntry('a', { ...good, rating: 0 })).toThrow()
+    expect(() => updateEntry('nope', good)).toThrow()
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(before)
+  })
+
+  it('deletes only the chosen entry', () => {
+    deleteEntry('a')
+    expect(loadEntries()).toEqual([b])
+    deleteEntry('nope')
+    expect(loadEntries()).toEqual([b])
+  })
+})
+
+describe('saving never erases records the app cannot show', () => {
+  const a = { ...good, id: 'a' }
+  const broken = { id: 'old', date: 'not a date', rating: 'x' }
+
+  beforeEach(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([broken, a]))
+  })
+
+  const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY)!)
+
+  it('keeps a broken record when adding, editing or deleting', () => {
+    expect(loadEntries()).toEqual([a])
+    const added = addEntry(good)
+    updateEntry('a', { ...good, rating: 4 })
+    expect(stored()).toEqual([broken, { ...a, rating: 4 }, added])
+    deleteEntry('a')
+    expect(stored()).toEqual([broken, added])
+  })
+
+  it('refuses to save over saved data it cannot read', () => {
+    localStorage.setItem(STORAGE_KEY, 'not json')
+    expect(() => addEntry(good)).toThrow()
+    expect(() => deleteEntry('a')).toThrow()
+    localStorage.setItem(STORAGE_KEY, '{"not":"a list"}')
+    expect(() => updateEntry('a', good)).toThrow()
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{"not":"a list"}')
+  })
+
+  it('does not look up an id with a strange format', () => {
+    expect(isValidId('demo-1')).toBe(true)
+    expect(isValidId(crypto.randomUUID())).toBe(true)
+    expect(isValidId('../a')).toBe(false)
+    expect(isValidId('')).toBe(false)
+    expect(getEntry('a?x=1')).toBeUndefined()
   })
 })
