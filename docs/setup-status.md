@@ -21,7 +21,9 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
 - Phase 0 report card: done 2026-12-12.
 - Phase 1 bring work into dev: done 2026-12-12. Nothing to merge: main,
   feature/ai-team and feature/landing-page are already in dev.
-- Phase 2 foundations: done 2026-12-12 on feature/foundations.
+- Phase 2 foundations: done 2026-12-12 (PR #8).
+- Phase 3a agent files: done 2026-12-12 on feature/ai-team-v2.
+- NEXT: Phase 3c, build one page per feature, starting with #2 Quick log.
 
 Last checked: 2026-12-12. All work is on dev;
 main and test only have the first setup commit. lint, typecheck, test
@@ -51,7 +53,7 @@ main and test only have the first setup commit. lint, typecheck, test
 
 | Item | Status | What we will do |
 | --- | --- | --- |
-| C3.1 Four agent files exactly as in section D | NOT DONE | Replace with section D versions (decided) |
+| C3.1 Four agent files exactly as in section D | FIXED | Replaced with section D versions (feature/ai-team-v2) |
 | C3.2 User stories and acceptance criteria in each Issue | OK | Nothing (comments on #2 to #6) |
 | C3.3 A page for every main feature, tested, accessible, phone size | MISSING | Build quick log, diary list with filter, edit/delete, visit summary (one branch and PR each). /app is a placeholder |
 | C3.4 Mock data in src/mocks/ | MISSING | Demo data for "Sam, 58" (about 20 made-up entries) in src/mocks/ |
