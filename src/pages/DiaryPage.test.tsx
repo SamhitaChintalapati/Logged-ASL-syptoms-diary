@@ -2,7 +2,12 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from '../App.tsx'
-import { CATEGORIES, STORAGE_KEY, type Entry } from '../lib/entries.ts'
+import {
+  CATEGORIES,
+  loadEntries,
+  STORAGE_KEY,
+  type Entry,
+} from '../lib/entries.ts'
 
 function store(entries: Entry[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
@@ -91,7 +96,7 @@ describe('DiaryPage', () => {
     fireEvent.change(filter, { target: { value: 'Breathing' } })
     expect(shownItems()).toHaveLength(2)
     expect(shownItems()[0]).toHaveTextContent('1 December 2026')
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(screen.getByRole('status', { name: 'Filter' })).toHaveTextContent(
       'Showing only Breathing: 2 entries.',
     )
 
@@ -107,6 +112,95 @@ describe('DiaryPage', () => {
     })
     expect(screen.getByText(/No entries for Tiredness yet/)).toBeInTheDocument()
     expect(screen.getByLabelText('Show category')).toBeEnabled()
+  })
+
+  it('asks "Are you sure?" and names the entry before deleting', () => {
+    renderAt('/app')
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Delete Speech entry/ }),
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Are you sure?' })
+    expect(dialog).toHaveAccessibleDescription(
+      'This deletes the Speech entry from Sunday, 1 November 2026. You cannot undo this.',
+    )
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    expect(loadEntries()).toEqual(entries)
+  })
+
+  it('deletes only that entry, keeps it deleted, and moves focus to the list', () => {
+    renderAt('/app')
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Delete Speech entry/ }),
+    )
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Delete',
+      }),
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(shownItems()).toHaveLength(2)
+    expect(loadEntries()).toEqual([entries[1], entries[2]])
+    const notice = screen.getByRole('status', { name: 'Changes' })
+    expect(notice).toHaveTextContent('Entry deleted.')
+    expect(notice).toHaveFocus()
+  })
+
+  it.each([
+    [
+      'Cancel',
+      () =>
+        fireEvent.click(
+          within(screen.getByRole('dialog')).getByRole('button', {
+            name: 'Cancel',
+          }),
+        ),
+    ],
+    // Pressing Escape makes the browser close the dialog.
+    ['Escape', () => screen.getByRole<HTMLDialogElement>('dialog').close()],
+  ])(
+    '%s keeps the entry and returns focus to its Delete button',
+    (_, cancel) => {
+      renderAt('/app')
+      const button = screen.getByRole('button', {
+        name: /^Delete Speech entry/,
+      })
+      fireEvent.click(button)
+      cancel()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(loadEntries()).toEqual(entries)
+      expect(shownItems()).toHaveLength(3)
+      expect(button).toHaveFocus()
+    },
+  )
+
+  it('says so if the entry could not be deleted', () => {
+    renderAt('/app')
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Delete Speech entry/ }),
+    )
+    localStorage.setItem(STORAGE_KEY, 'not json')
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Delete',
+      }),
+    )
+    expect(screen.getByRole('status', { name: 'Changes' })).toHaveTextContent(
+      'could not be deleted',
+    )
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('not json')
+  })
+
+  it('shows "No entries yet" after deleting the last one', () => {
+    store([entries[0]])
+    renderAt('/app')
+    fireEvent.click(screen.getByRole('button', { name: /^Delete/ }))
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Delete',
+      }),
+    )
+    expect(screen.getByText(/No entries yet/)).toBeInTheDocument()
+    expect(loadEntries()).toEqual([])
   })
 
   it('shows a newly saved entry after logging it', () => {

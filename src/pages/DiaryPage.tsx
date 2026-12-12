@@ -1,19 +1,50 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog.tsx'
 import {
   CATEGORIES,
+  deleteEntry,
   formatDate,
   loadEntries,
   sortNewestFirst,
   type Category,
+  type Entry,
 } from '../lib/entries.ts'
+import { primaryButton, secondaryButton } from '../styles.ts'
 
 type Filter = Category | 'All'
 
 function DiaryPage() {
   // Read once when the page opens, so a newly saved entry is always shown.
-  const [entries] = useState(() => sortNewestFirst(loadEntries()))
+  const [entries, setEntries] = useState(() => sortNewestFirst(loadEntries()))
   const [filter, setFilter] = useState<Filter>('All')
+  // A short message after a change, for example "Entry updated."
+  const location = useLocation()
+  const [notice, setNotice] = useState<string | undefined>(
+    (location.state as { notice?: string } | null)?.notice,
+  )
+  const noticeRef = useRef<HTMLDivElement>(null)
+  // The entry waiting for "Are you sure?", and the button that asked.
+  const [deleting, setDeleting] = useState<Entry | undefined>()
+  const deleteButton = useRef<HTMLButtonElement | null>(null)
+
+  function confirmDelete() {
+    if (!deleting) return
+    try {
+      deleteEntry(deleting.id)
+      setEntries(sortNewestFirst(loadEntries()))
+      setNotice('Entry deleted.')
+    } catch {
+      setNotice('Sorry, the entry could not be deleted. Please try again.')
+    }
+    setDeleting(undefined)
+    noticeRef.current?.focus()
+  }
+
+  function cancelDelete() {
+    setDeleting(undefined)
+    deleteButton.current?.focus()
+  }
 
   const shown =
     filter === 'All'
@@ -26,18 +57,26 @@ function DiaryPage() {
         <h1 className="text-4xl font-bold tracking-tight">Your diary</h1>
 
         <div className="mt-6 flex flex-wrap gap-4">
-          <Link
-            to="/app/log"
-            className="inline-flex min-h-14 items-center rounded-lg bg-blue-800 px-8 text-xl font-semibold text-white hover:bg-blue-900 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-blue-800"
-          >
+          <Link to="/app/log" className={primaryButton}>
             Log a symptom
           </Link>
-          <Link
-            to="/"
-            className="inline-flex min-h-14 items-center rounded-lg border-2 border-blue-800 px-8 text-xl font-semibold text-blue-800 hover:bg-blue-50 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-blue-800"
-          >
+          <Link to="/" className={secondaryButton}>
             Back to home
           </Link>
+        </div>
+
+        <div
+          ref={noticeRef}
+          tabIndex={-1}
+          role="status"
+          aria-label="Changes"
+          className="mt-6 focus-visible:outline-4 focus-visible:outline-blue-800"
+        >
+          {notice && (
+            <p className="rounded-lg border-2 border-blue-800 bg-blue-50 px-4 py-3 text-xl font-semibold">
+              {notice}
+            </p>
+          )}
         </div>
 
         {entries.length === 0 ? (
@@ -65,7 +104,7 @@ function DiaryPage() {
               </select>
             </div>
 
-            <p role="status" className="mt-4 font-medium">
+            <p role="status" aria-label="Filter" className="mt-4 font-medium">
               {filter === 'All'
                 ? `Showing all ${shown.length} entries.`
                 : `Showing only ${filter}: ${shown.length} ${shown.length === 1 ? 'entry' : 'entries'}.`}
@@ -99,11 +138,39 @@ function DiaryPage() {
                     {entry.note && (
                       <p className="mt-2 leading-relaxed">{entry.note}</p>
                     )}
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <Link
+                        to={`/app/entries/${entry.id}/edit`}
+                        aria-label={`Edit ${entry.category} entry, ${formatDate(entry.date)}`}
+                        className={secondaryButton}
+                      >
+                        Edit
+                      </Link>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${entry.category} entry, ${formatDate(entry.date)}`}
+                        onClick={(event) => {
+                          deleteButton.current = event.currentTarget
+                          setDeleting(entry)
+                        }}
+                        className={secondaryButton}
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ol>
             )}
           </>
+        )}
+
+        {deleting && (
+          <ConfirmDeleteDialog
+            entry={deleting}
+            onConfirm={confirmDelete}
+            onCancel={cancelDelete}
+          />
         )}
       </div>
     </main>
