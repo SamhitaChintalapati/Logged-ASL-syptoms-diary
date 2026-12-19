@@ -7,12 +7,14 @@ import { installFakeApi } from '../test/fakeApi.ts'
 
 let api: ReturnType<typeof installFakeApi>
 
-function renderPage() {
-  return render(
-    <MemoryRouter initialEntries={['/app/log']}>
+async function renderPage(path = '/app/log') {
+  const view = render(
+    <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   )
+  await screen.findByRole('button', { name: 'Sign out' })
+  return view
 }
 
 function save() {
@@ -24,8 +26,8 @@ describe('QuickLogPage', () => {
     api = installFakeApi()
   })
 
-  it('starts with today, all seven categories and the rating label', () => {
-    renderPage()
+  it('starts with today, all seven categories and the rating label', async () => {
+    await renderPage()
     expect(screen.getByLabelText('Date')).toHaveValue(todayString())
     const categories = screen.getByRole('group', { name: 'Category' })
     for (const name of CATEGORIES) {
@@ -41,7 +43,7 @@ describe('QuickLogPage', () => {
   })
 
   it('saves an entry in 3 clicks starting from today', async () => {
-    renderPage()
+    await renderPage()
     fireEvent.click(screen.getByRole('radio', { name: 'Breathing' }))
     fireEvent.click(screen.getByRole('radio', { name: '2' }))
     save()
@@ -57,8 +59,8 @@ describe('QuickLogPage', () => {
     expect(screen.getByRole('radio', { name: '2' })).not.toBeChecked()
   })
 
-  it('selects only one category at a time', () => {
-    renderPage()
+  it('selects only one category at a time', async () => {
+    await renderPage()
     fireEvent.click(screen.getByRole('radio', { name: 'Speech' }))
     fireEvent.click(screen.getByRole('radio', { name: 'Tiredness' }))
     expect(screen.getByRole('radio', { name: 'Speech' })).not.toBeChecked()
@@ -66,7 +68,7 @@ describe('QuickLogPage', () => {
   })
 
   it('saves the note', async () => {
-    renderPage()
+    await renderPage()
     fireEvent.click(screen.getByRole('radio', { name: 'Other' }))
     fireEvent.click(screen.getByRole('radio', { name: '1' }))
     fireEvent.change(screen.getByLabelText('Note (optional)'), {
@@ -78,26 +80,26 @@ describe('QuickLogPage', () => {
     )
   })
 
-  it('asks for a category and a rating and saves nothing', () => {
-    renderPage()
+  it('asks for a category and a rating and saves nothing', async () => {
+    await renderPage()
     save()
     expect(screen.getByText('Please pick a category.')).toBeInTheDocument()
     expect(
       screen.getByText('Please pick a rating from 1 to 5.'),
     ).toBeInTheDocument()
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
-    expect(api.fetchMock).not.toHaveBeenCalled()
+    expect(api.entryRequests()).toHaveLength(0)
   })
 
-  it('moves to the first missing choice when Save is pressed', () => {
-    renderPage()
+  it('moves to the first missing choice when Save is pressed', async () => {
+    await renderPage()
     fireEvent.click(screen.getByRole('radio', { name: 'Speech' }))
     save()
     expect(screen.getByRole('radio', { name: '1' })).toHaveFocus()
   })
 
   it('shows "Entry saved." right next to the Save button', async () => {
-    renderPage()
+    await renderPage()
     fireEvent.click(screen.getByRole('radio', { name: 'Speech' }))
     fireEvent.click(screen.getByRole('radio', { name: '3' }))
     save()
@@ -108,8 +110,8 @@ describe('QuickLogPage', () => {
     )
   })
 
-  it('does not accept a future date', () => {
-    renderPage()
+  it('does not accept a future date', async () => {
+    await renderPage()
     fireEvent.change(screen.getByLabelText('Date'), {
       target: { value: '2999-01-01' },
     })
@@ -119,26 +121,26 @@ describe('QuickLogPage', () => {
     expect(screen.getByLabelText('Date')).toHaveAccessibleDescription(
       'The date cannot be in the future.',
     )
-    expect(api.fetchMock).not.toHaveBeenCalled()
+    expect(api.entryRequests()).toHaveLength(0)
   })
 
-  it('limits the note to 280 characters and shows how many are left', () => {
-    renderPage()
+  it('limits the note to 280 characters and shows how many are left', async () => {
+    await renderPage()
     const note = screen.getByLabelText('Note (optional)')
     expect(note).toHaveAttribute('maxLength', '280')
     fireEvent.change(note, { target: { value: 'Tired' } })
     expect(note).toHaveAccessibleDescription('275 characters left')
   })
 
-  it('says it is a demo and not for real health information', () => {
-    renderPage()
+  it('says it is a demo and not for real health information', async () => {
+    await renderPage()
     expect(
       screen.getByText(/do not enter real personal or health information/),
     ).toBeInTheDocument()
   })
 
   it('shows a friendly message if the server cannot save', async () => {
-    renderPage()
+    await renderPage()
     api.fail()
     fireEvent.click(screen.getByRole('radio', { name: 'Speech' }))
     fireEvent.click(screen.getByRole('radio', { name: '3' }))
@@ -153,21 +155,17 @@ describe('QuickLogPage', () => {
     expect(screen.getByRole('radio', { name: 'Speech' })).toBeChecked()
   })
 
-  it('does not ask for a name, birth date, contact details or diagnosis', () => {
-    renderPage()
+  it('does not ask for a name, birth date, contact details or diagnosis', async () => {
+    await renderPage()
     expect(screen.getAllByRole('textbox')).toHaveLength(1) // just the note
     expect(
       screen.queryByLabelText(/name|birth|email|phone|diagnosis/i),
     ).not.toBeInTheDocument()
   })
 
-  it('is reachable from the diary page', () => {
-    render(
-      <MemoryRouter initialEntries={['/app']}>
-        <App />
-      </MemoryRouter>,
-    )
-    fireEvent.click(screen.getByRole('link', { name: 'Log a symptom' }))
+  it('is reachable from the diary page', async () => {
+    await renderPage('/app')
+    fireEvent.click(await screen.findByRole('link', { name: 'Log a symptom' }))
     expect(
       screen.getByRole('heading', { level: 1, name: 'Log a symptom' }),
     ).toBeInTheDocument()

@@ -1,19 +1,26 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { installFakeApi } from '../test/fakeApi.ts'
 import App from '../App.tsx'
 
-function renderAt(path: string) {
-  return render(
+async function renderAt(path: string) {
+  const view = render(
     <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   )
+  await screen.findByRole('button', { name: 'Sign out' })
+  return view
 }
 
 describe('AboutPage', () => {
-  it('opens from the main navigation', () => {
-    renderAt('/')
+  beforeEach(() => {
+    installFakeApi()
+  })
+
+  it('opens from the main navigation', async () => {
+    await renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
     fireEvent.click(within(nav).getByRole('link', { name: 'About' }))
     expect(
@@ -21,8 +28,8 @@ describe('AboutPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('says what the app is, that it is a learning project, the disclaimer and where the data comes from', () => {
-    renderAt('/about')
+  it('says what the app is, that it is a learning project, the disclaimer and where the data comes from', async () => {
+    await renderAt('/about')
     const main = screen.getByRole('main')
     for (const name of [
       'What it is',

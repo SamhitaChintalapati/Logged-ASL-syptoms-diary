@@ -11,16 +11,18 @@ import App from '../App.tsx'
 import { CATEGORIES, type Entry, type NewEntry } from '../lib/entries.ts'
 import { installFakeApi } from '../test/fakeApi.ts'
 
-function renderAt(path: string) {
-  return render(
+async function renderAt(path: string) {
+  const view = render(
     <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   )
+  await screen.findByRole('button', { name: 'Sign out' })
+  return view
 }
 
 async function openDiary() {
-  renderAt('/app')
+  await renderAt('/app')
   await screen.findByRole('list', { name: 'Diary entries' })
 }
 
@@ -50,7 +52,7 @@ describe('DiaryPage', () => {
   })
 
   it('says it is loading, then shows the entries', async () => {
-    renderAt('/app')
+    await renderAt('/app')
     expect(screen.getByText('Loading your diary…')).toBeInTheDocument()
     await screen.findByRole('list', { name: 'Diary entries' })
     expect(screen.queryByText('Loading your diary…')).not.toBeInTheDocument()
@@ -85,7 +87,7 @@ describe('DiaryPage', () => {
 
   it('shows a plain message and a demo button when there are no entries', async () => {
     api = installFakeApi()
-    renderAt('/app')
+    await renderAt('/app')
     expect(await screen.findByText(/No entries yet/)).toBeInTheDocument()
     expect(
       screen.queryByRole('list', { name: 'Diary entries' }),
@@ -94,7 +96,7 @@ describe('DiaryPage', () => {
 
   it('adds the 20 made-up demo entries on request', async () => {
     api = installFakeApi()
-    renderAt('/app')
+    await renderAt('/app')
     fireEvent.click(
       await screen.findByRole('button', {
         name: 'Add 20 made-up demo entries',
@@ -107,7 +109,7 @@ describe('DiaryPage', () => {
 
   it('shows a friendly error and lets the user try again', async () => {
     api.fail()
-    renderAt('/app')
+    await renderAt('/app')
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'your diary could not be loaded',
     )
@@ -230,7 +232,7 @@ describe('DiaryPage', () => {
   })
 
   it('shows a newly saved entry after logging it', async () => {
-    renderAt('/app/log')
+    await renderAt('/app/log')
     fireEvent.click(screen.getByRole('radio', { name: 'Tiredness' }))
     fireEvent.click(screen.getByRole('radio', { name: '3' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))

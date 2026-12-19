@@ -1,5 +1,5 @@
 import type { Config, Context } from '@netlify/functions'
-import { getDemoUserId } from '../lib/demoUser.ts'
+import { requireUser } from '../lib/auth.ts'
 import { handleEntries } from '../lib/entriesApi.ts'
 import { drizzleEntryRepo } from '../lib/entriesRepo.ts'
 
@@ -9,7 +9,7 @@ export default async function entries(
 ): Promise<Response> {
   return handleEntries(req, context.params.id, {
     repo: drizzleEntryRepo,
-    getUserId: getDemoUserId,
+    requireUser,
   })
 }
 

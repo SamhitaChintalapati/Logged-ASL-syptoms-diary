@@ -1,12 +1,13 @@
 import { isValidId } from '../../src/lib/entries.ts'
 import { entryInputSchema } from '../../src/lib/entrySchema.ts'
 import { demoEntries } from '../../src/mocks/demoEntries.ts'
+import type { AuthResult } from './authTypes.ts'
 import type { EntryRepo } from './entryRepoType.ts'
 
 export type EntriesDeps = {
   repo: EntryRepo
-  // Returns the signed-in user's id, or null if nobody is signed in.
-  getUserId: (req: Request) => Promise<string | null>
+  // Who is signed in? (401 if nobody, 403 for changes from another site.)
+  requireUser: (req: Request) => Promise<AuthResult>
 }
 
 function json(body: unknown, status = 200): Response {
@@ -21,11 +22,12 @@ const notFound = () => json({ error: 'Entry not found.' }, 404)
 export async function handleEntries(
   req: Request,
   id: string | undefined,
-  { repo, getUserId }: EntriesDeps,
+  { repo, requireUser }: EntriesDeps,
 ): Promise<Response> {
   try {
-    const userId = await getUserId(req)
-    if (!userId) return json({ error: 'Please sign in.' }, 401)
+    const auth = await requireUser(req)
+    if (!auth.ok) return auth.response
+    const { userId } = auth.user
 
     if (id === undefined) {
       if (req.method === 'GET') return json(await repo.list(userId))

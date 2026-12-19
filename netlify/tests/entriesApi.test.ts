@@ -4,10 +4,25 @@ import { config } from '../functions/entries.ts'
 import { handleEntries } from '../lib/entriesApi.ts'
 import { createMemoryRepo } from '../../src/test/memoryRepo.ts'
 import type { Entry } from '../../src/lib/entries.ts'
+import type { AuthResult } from '../lib/authTypes.ts'
 
 const good = { date: '2026-11-01', category: 'Speech', rating: 3, note: 'Slow' }
 
 let repo: ReturnType<typeof createMemoryRepo>
+
+// A stand-in for requireUser(): signed in as userId, or 401 when null.
+function signedInAs(userId: string | null) {
+  return async (): Promise<AuthResult> =>
+    userId
+      ? { ok: true, user: { userId, firstName: 'Test' } }
+      : {
+          ok: false,
+          response: Response.json(
+            { error: 'Please sign in.' },
+            { status: 401 },
+          ),
+        }
+}
 
 // Calls the API as the given user (null = not signed in).
 function call(
@@ -20,7 +35,7 @@ function call(
     method,
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  return handleEntries(req, id, { repo, getUserId: async () => userId })
+  return handleEntries(req, id, { repo, requireUser: signedInAs(userId) })
 }
 
 beforeEach(() => {
@@ -77,7 +92,7 @@ describe('/api/entries', () => {
     })
     const response = await handleEntries(req, undefined, {
       repo,
-      getUserId: async () => 'a',
+      requireUser: signedInAs('a'),
     })
     expect(response.status).toBe(400)
   })
