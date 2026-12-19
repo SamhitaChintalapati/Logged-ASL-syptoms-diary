@@ -1,1 +1,6 @@
 @import 'tailwindcss';
+
+/* Printing: small margins so the visit summary fits on one page. */
+@page {
+  margin: 1.2cm;
+}
