@@ -49,6 +49,20 @@ describe('verifyTurnstile (Cloudflare is faked, no internet)', () => {
     expect(await verifyTurnstile('token', undefined)).toBe(false)
   })
 
+  it('accepts Cloudflare test keys locally (APP_ENV=local), but not online', async () => {
+    cloudflareSays({ success: true, hostname: 'example.com' })
+    vi.stubEnv('APP_ENV', 'local')
+    expect(await verifyTurnstile('token', undefined)).toBe(true)
+    vi.stubEnv('APP_ENV', 'development')
+    expect(await verifyTurnstile('token', undefined)).toBe(false)
+  })
+
+  it('still fails locally when Cloudflare says no', async () => {
+    cloudflareSays({ success: false })
+    vi.stubEnv('APP_ENV', 'local')
+    expect(await verifyTurnstile('token', undefined)).toBe(false)
+  })
+
   it('fails without a secret key, without asking Cloudflare', async () => {
     vi.stubEnv('TURNSTILE_SECRET_KEY', '')
     const fetchMock = cloudflareSays({ success: true })

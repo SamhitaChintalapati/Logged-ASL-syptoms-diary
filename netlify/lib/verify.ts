@@ -20,10 +20,13 @@ export async function verifyTurnstile(
       success?: boolean
       hostname?: string
     }
-    // The check must have been passed on our own site.
+    if (result.success !== true) return false
+    // Locally, Cloudflare's test keys report a made-up hostname.
+    if (process.env.APP_ENV === 'local') return true
+    // Online, the check must have been passed on our own site.
     const expectedHost = new URL(process.env.APP_URL ?? 'http://invalid')
       .hostname
-    return result.success === true && result.hostname === expectedHost
+    return result.hostname === expectedHost
   } catch {
     return false
   }
