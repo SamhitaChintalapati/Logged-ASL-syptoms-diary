@@ -1,5 +1,7 @@
 # Logged: an ALS symptom diary
 
+[![CI-CD](https://github.com/SamhitaChintalapati/Logged-ASL-syptoms-diary/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/SamhitaChintalapati/Logged-ASL-syptoms-diary/actions/workflows/ci-cd.yml)
+
 A simple web app that helps adults with ALS, or their caregivers, keep a
 clear record of symptoms to bring to their doctor visits every few months.
 
@@ -9,9 +11,9 @@ clear record of symptoms to bring to their doctor visits every few months.
 
 ## Live links
 
-- Production: (coming in Week 4)
-- Test: (coming in Week 4)
-- Dev: (coming in Week 4)
+- Production: https://dynamic-tartufo-1827ef.netlify.app (after the first release)
+- Test: https://test--dynamic-tartufo-1827ef.netlify.app (after the first release)
+- Dev: https://dev--dynamic-tartufo-1827ef.netlify.app
 
 ## Features
 
