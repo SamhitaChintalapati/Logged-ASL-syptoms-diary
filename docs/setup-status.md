@@ -39,7 +39,7 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
 - Later that night: Turnstile done (site key variable and secret key in all 3 environments), .env has the Turnstile test keys and a session secret, docs/security.md answers written. PR #21: Turnstile test keys work locally.
 - 2026-12-19 morning: own Google Client ID created (project Logged, External, testing mode, 5 JavaScript origins); GOOGLE_CLIENT_ID set in all 3 environments; .env complete. PR #22 shows a safe reason when Google sign-in fails (dev/test only). Sign-in tested and working on the dev address.
 - Still to do (you): the manual two-account check (C6, Phase 6d) with a second Google account added as a test user. The automatic two-user tests already pass.
-- Phase 7: release dev -> test -> main.
+- Phase 7 done (2026-12-19): dev -> test (PR #24) -> main (PR #25). Production /api/health: env production, database true. Issues #2 to #5 closed by the release.
 
 Last checked: 2026-12-12. All work is on dev;
 main and test only have the first setup commit. lint, typecheck, test
@@ -82,7 +82,7 @@ main and test only have the first setup commit. lint, typecheck, test
 | C4.1 ci-cd.yml and netlify.toml | FIXED | Added exactly as in section D (feature/pipeline) |
 | C4.2 Netlify secrets, 3 environments, variables and secrets | FIXED | Repository secrets, 3 environments with APP_ENV/APP_URL and 5 secrets each, production only from main |
 | C4.3 netlify/functions/health.ts | FIXED | GET /api/health returns { status: "ok", env: APP_ENV or "local" }, with tests |
-| C4.4 Quality check on PRs; dev/test/prod addresses; /api/health | PARTIAL | Quality runs on every PR; dev and test addresses and /api/health work (development, staging). Production comes with the final release |
+| C4.4 Quality check on PRs; dev/test/prod addresses; /api/health | FIXED | Quality runs on every PR; all three addresses work and /api/health shows development, staging and production |
 | C4.5 Ruleset protect-main-test-dev | FIXED | Active on main, test, dev: no deletion, no force push, PR required (0 approvals), quality check required |
 
 ## Week 5
