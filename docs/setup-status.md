@@ -36,7 +36,8 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
 - Phase 5 code (Week 5): built on feature/database (Drizzle schema, migration, /api/entries with Zod, pages use the API, 98 tests). Week 5 uses one shared made-up user "Sam" until Week 6 login.
 - Phase 6 code (Week 6): built on feature/auth (Google sign-in, Turnstile, session cookie, requireUser, Origin checks, 135 tests). security-reviewer: no High; Medium (no per-user limits) fixed with a 2000-entry cap, demo-once and Netlify rate limits; Lows fixed: Turnstile hostname check and timeout. code-reviewer: no Must fix; fixed expired-session handling, CLAUDE.md, APP_URL hint. Claude set SESSION_SECRET in all 3 environments (never shown).
 - 2026-12-19 night: Neon done (production, staging, development; expiry removed; 3 DATABASE_URL secrets; .env). PR #17 (Week 5) and #18 (Week 6) merged; dev deploy ran the migration (database: true) and the API needs sign-in (401). Trial release dev -> test (PR #19): staging live with its own database.
-- NEXT (you, about 1 h): Turnstile (E8), Google Client ID (E7), .env lines (E9), two-account test, 4 answers in docs/security.md. Then Claude releases test -> main (production).
+- Later that night: Turnstile done (site key variable and secret key in all 3 environments), .env has the Turnstile test keys and a session secret, docs/security.md answers written. PR #21: Turnstile test keys work locally.
+- NEXT (you, about 30 min): Google Client ID (E7) and its 2 .env lines, two-account test. Then Claude releases dev -> test -> main.
 
 Last checked: 2026-12-12. All work is on dev;
 main and test only have the first setup commit. lint, typecheck, test
@@ -102,4 +103,4 @@ main and test only have the first setup commit. lint, typecheck, test
 | C6.4 Session cookie, /api/auth/me, /api/auth/logout | FIXED | jose HS256; HttpOnly, Secure (not local), SameSite=Lax, Path=/, 7 days |
 | C6.5 requireUser() on protected functions | FIXED | On /api/entries and /api/auth/me; no DEMO user left; 401 signed out; 403 for POST/PATCH/DELETE from another Origin |
 | C6.6 requireUser and two-user tests | FIXED | netlify/tests/auth.test.ts and entriesApi.test.ts (fakes, no internet, no database) |
-| C6.7 docs/security.md (A01, A02, A05, A07) | WAITING FOR ME | Questions and facts ready in docs/security.md; 4 answers in your own words |
+| C6.7 docs/security.md (A01, A02, A05, A07) | FIXED | 4 answers written in my own words |

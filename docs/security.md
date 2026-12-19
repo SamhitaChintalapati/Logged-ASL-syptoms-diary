@@ -9,7 +9,7 @@ defence lives in the code.
 > How does Logged stop one person from seeing or changing another person's
 > diary?
 
-My answer: _(write 1-2 sentences)_
+My answer: Logged requires users to sign in and verifies their active session before allowing access to any diary page or protected API function. It also filters every database query by the signed-in user's ID, ensuring another person's entries appear as "not found" and cannot be viewed, edited, or deleted.
 
 Facts:
 - Every protected API function starts with `requireUser()`
@@ -24,7 +24,7 @@ Facts:
 
 > Which settings keep the app safe?
 
-My answer: _(write 1-2 sentences)_
+My answer: Logged keeps secret keys out of the code by storing them safely in separate environments, each with its own database. It also uses strict security settings to enforce HTTPS, block camera and location access, and keep error messages and logs free of private details.
 
 Facts:
 - Secrets (database, session, Turnstile) live only in GitHub environment
@@ -40,7 +40,7 @@ Facts:
 
 > How does Logged stop harmful input from reaching the database?
 
-My answer: _(write 1-2 sentences)_
+My answer: Logged checks all incoming data to make sure it strictly matches expected rules, like valid dates, specific categories, and short notes. It also uses safe, parameterized database queries instead of raw text commands, while displaying notes as plain text so any harmful code or scripts can never run.
 
 Facts:
 - Every API input is checked with Zod (`src/lib/entrySchema.ts`): only the
@@ -54,7 +54,7 @@ Facts:
 
 > How do people sign in safely, and how are bots stopped?
 
-My answer: _(write 1-2 sentences)_
+My answer: People sign in with Google, so there are no passwords to steal, and a secure cookie keeps them logged in for 7 days while blocking outside requests. To stop bots, the server checks Turnstile first and caps sign-in tries at 10 per minute.
 
 Facts:
 - Sign in with Google: the server checks Google's ID token
