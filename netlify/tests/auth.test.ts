@@ -5,6 +5,7 @@ import { handleGoogleLogin, handleLogout, handleMe } from '../lib/authApi.ts'
 import { handleEntries } from '../lib/entriesApi.ts'
 import { createSessionToken } from '../lib/session.ts'
 import { createMemoryRepo } from '../../src/test/memoryRepo.ts'
+import type { GoogleCheck } from '../lib/verify.ts'
 import type { Entry } from '../../src/lib/entries.ts'
 
 const APP_URL = 'https://dev--example.netlify.app'
@@ -100,9 +101,9 @@ describe('requireUser', () => {
 describe('session cookie', () => {
   const fakes = {
     verifyTurnstile: vi.fn(async () => true),
-    verifyGoogleToken: vi.fn(async () => ({
-      sub: 'google-123',
-      firstName: 'Alice',
+    verifyGoogleToken: vi.fn(async (): Promise<GoogleCheck> => ({
+      ok: true,
+      profile: { sub: 'google-123', firstName: 'Alice' },
     })),
     upsertUser: vi.fn(async () => 'user-a'),
   }
@@ -142,7 +143,10 @@ describe('session cookie', () => {
 describe('POST /api/auth/google', () => {
   const fakes = () => ({
     verifyTurnstile: vi.fn(async () => true),
-    verifyGoogleToken: vi.fn(async () => ({ sub: 'g', firstName: 'Alice' })),
+    verifyGoogleToken: vi.fn(async (): Promise<GoogleCheck> => ({
+      ok: true,
+      profile: { sub: 'g', firstName: 'Alice' },
+    })),
     upsertUser: vi.fn(async () => 'user-a'),
   })
   const body = { credential: 'id-token', turnstileToken: 'ok' }
@@ -162,13 +166,18 @@ describe('POST /api/auth/google', () => {
 
   it('says 401 and sets no cookie when Google rejects the token', async () => {
     const deps = fakes()
-    deps.verifyGoogleToken.mockResolvedValue(null as never)
+    deps.verifyGoogleToken.mockResolvedValue({ ok: false, reason: 'audience' })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
     const response = await handleGoogleLogin(
       request('POST', { body }),
       undefined,
       deps,
     )
     expect(response.status).toBe(401)
+    expect(await response.json()).toEqual({
+      error: 'Google sign-in failed. Please try again.',
+      reason: 'audience',
+    })
     expect(deps.upsertUser).not.toHaveBeenCalled()
     expect(response.headers.get('set-cookie')).toBeNull()
   })
@@ -266,5 +275,24 @@ describe('two users, with real session cookies', () => {
       requireUser,
     })
     expect(response.status).toBe(401)
+  })
+})
+
+describe('Google failure reason', () => {
+  it('is hidden in production', async () => {
+    vi.stubEnv('APP_ENV', 'production')
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const response = await handleGoogleLogin(
+      request('POST', { body: { credential: 'x', turnstileToken: 'ok' } }),
+      undefined,
+      {
+        verifyTurnstile: async () => true,
+        verifyGoogleToken: async () => ({ ok: false, reason: 'audience' }),
+        upsertUser: async () => 'user-a',
+      },
+    )
+    expect(await response.json()).toEqual({
+      error: 'Google sign-in failed. Please try again.',
+    })
   })
 })
