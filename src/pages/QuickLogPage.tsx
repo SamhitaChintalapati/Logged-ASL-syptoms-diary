@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import EntryForm from '../components/EntryForm.tsx'
-import { addEntry } from '../lib/entries.ts'
+import { createEntry } from '../lib/api.ts'
 import { secondaryButton } from '../styles.ts'
 
 function QuickLogPage() {
@@ -13,7 +13,9 @@ function QuickLogPage() {
         </p>
         <div className="mt-4">
           <EntryForm
-            onSave={addEntry}
+            onSave={async (entry) => {
+              await createEntry(entry)
+            }}
             savedMessage="Entry saved."
             secondaryAction={
               <Link to="/app" className={secondaryButton}>

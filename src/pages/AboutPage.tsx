@@ -50,12 +50,11 @@ function AboutPage() {
             Where the data comes from
           </h2>
           <p className="mt-3 leading-relaxed">
-            All data is made up. The diary starts with about 20 sample entries
-            for a made-up person, “Sam, 58”. For now, anything you add is saved
-            only in this browser on this device, and nothing is sent to a
-            server. The app does not ask for a name, date of birth, contact
-            details, location or diagnosis. Please do not enter real health
-            information.
+            All data is made up. You can add 20 sample entries for a made-up
+            person, “Sam, 58”. Entries are saved in a test database (Neon), and
+            each signed-in person only ever sees their own entries. The app does
+            not ask for a date of birth, contact details, location or diagnosis.
+            Please do not enter real health information.
           </p>
         </section>
 

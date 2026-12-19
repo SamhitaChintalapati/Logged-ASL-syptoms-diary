@@ -1,10 +1,11 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, vi } from 'vitest'
 
 // Vitest globals are off, so Testing Library cannot register cleanup itself.
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
 })
 
 // jsdom does not support <dialog> popups yet (real browsers do), so give

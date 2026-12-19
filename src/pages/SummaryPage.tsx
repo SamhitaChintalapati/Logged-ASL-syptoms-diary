@@ -1,13 +1,16 @@
-import { useState } from 'react'
-import { formatDate, loadEntries, todayString } from '../lib/entries.ts'
+import { Loading, LoadError } from '../components/LoadState.tsx'
+import { formatDate, todayString } from '../lib/entries.ts'
 import { summaryGroups, summaryStart } from '../lib/summary.ts'
 import { primaryButton } from '../styles.ts'
+import { useEntries } from '../lib/useEntries.ts'
 
 // A plain record of what was logged, made to print on one page. It shows no
 // averages, trends or interpretation, and no danger colours.
 function SummaryPage() {
   const today = todayString()
-  const [groups] = useState(() => summaryGroups(loadEntries(), today))
+  const { state, reload } = useEntries()
+  const groups =
+    state.status === 'ready' ? summaryGroups(state.entries, today) : []
 
   return (
     <main className="min-h-screen bg-white px-4 py-12 text-lg text-slate-900 sm:px-8 print:min-h-0 print:p-0 print:text-[10pt]">
@@ -32,7 +35,11 @@ function SummaryPage() {
           Print
         </button>
 
-        {groups.length === 0 ? (
+        {state.status === 'loading' ? (
+          <Loading what="your summary" />
+        ) : state.status === 'error' ? (
+          <LoadError onRetry={reload} />
+        ) : groups.length === 0 ? (
           <p className="mt-10 text-xl">No entries in the last 90 days.</p>
         ) : (
           groups.map(({ category, entries }) => (

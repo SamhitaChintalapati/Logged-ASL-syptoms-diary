@@ -16,8 +16,6 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
   (as in docs/brief.md), then switch to a Neon database and Google login
   in Weeks 5 and 6. The brief will be updated then.
 - Agent files: replace mine with the exact section D versions.
-- About page: when the database or analytics arrive (Weeks 5-6), update
-  "Where the data comes from" on /about (it says nothing is sent to a server).
 
 ## Phases
 
