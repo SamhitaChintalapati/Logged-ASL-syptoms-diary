@@ -11,8 +11,8 @@ clear record of symptoms to bring to their doctor visits every few months.
 
 ## Live links
 
-- Production: https://dynamic-tartufo-1827ef.netlify.app (after the first release)
-- Test: https://test--dynamic-tartufo-1827ef.netlify.app (after the first release)
+- Production: https://dynamic-tartufo-1827ef.netlify.app
+- Test: https://test--dynamic-tartufo-1827ef.netlify.app
 - Dev: https://dev--dynamic-tartufo-1827ef.netlify.app
 
 ## Features

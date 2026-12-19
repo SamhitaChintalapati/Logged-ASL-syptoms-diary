@@ -37,7 +37,9 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
 - Phase 6 code (Week 6): built on feature/auth (Google sign-in, Turnstile, session cookie, requireUser, Origin checks, 135 tests). security-reviewer: no High; Medium (no per-user limits) fixed with a 2000-entry cap, demo-once and Netlify rate limits; Lows fixed: Turnstile hostname check and timeout. code-reviewer: no Must fix; fixed expired-session handling, CLAUDE.md, APP_URL hint. Claude set SESSION_SECRET in all 3 environments (never shown).
 - 2026-12-19 night: Neon done (production, staging, development; expiry removed; 3 DATABASE_URL secrets; .env). PR #17 (Week 5) and #18 (Week 6) merged; dev deploy ran the migration (database: true) and the API needs sign-in (401). Trial release dev -> test (PR #19): staging live with its own database.
 - Later that night: Turnstile done (site key variable and secret key in all 3 environments), .env has the Turnstile test keys and a session secret, docs/security.md answers written. PR #21: Turnstile test keys work locally.
-- NEXT (you, about 30 min): Google Client ID (E7) and its 2 .env lines, two-account test. Then Claude releases dev -> test -> main.
+- 2026-12-19 morning: own Google Client ID created (project Logged, External, testing mode, 5 JavaScript origins); GOOGLE_CLIENT_ID set in all 3 environments; .env complete. PR #22 shows a safe reason when Google sign-in fails (dev/test only). Sign-in tested and working on the dev address.
+- Still to do (you): the manual two-account check (C6, Phase 6d) with a second Google account added as a test user. The automatic two-user tests already pass.
+- Phase 7: release dev -> test -> main.
 
 Last checked: 2026-12-12. All work is on dev;
 main and test only have the first setup commit. lint, typecheck, test
@@ -98,7 +100,7 @@ main and test only have the first setup commit. lint, typecheck, test
 | Item | Status | What we will do |
 | --- | --- | --- |
 | C6.1 npm script make-secret | FIXED | Added (not run by Claude; the 3 SESSION_SECRETs were made with the same command and piped straight into GitHub) |
-| C6.2 Google sign-in and Turnstile on a login page | WAITING FOR ME | Code done (/login). Needs the Google Client ID and Turnstile site key |
+| C6.2 Google sign-in and Turnstile on a login page | FIXED | /login with Turnstile and the Google button; tested on the dev address |
 | C6.3 POST /api/auth/google | FIXED | Turnstile first, then Google ID token (google-auth-library, audience GOOGLE_CLIENT_ID); users stores sub, first name, created_at |
 | C6.4 Session cookie, /api/auth/me, /api/auth/logout | FIXED | jose HS256; HttpOnly, Secure (not local), SameSite=Lax, Path=/, 7 days |
 | C6.5 requireUser() on protected functions | FIXED | On /api/entries and /api/auth/me; no DEMO user left; 401 signed out; 403 for POST/PATCH/DELETE from another Origin |
