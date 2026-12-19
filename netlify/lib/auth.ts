@@ -10,6 +10,9 @@ const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 export function checkOrigin(req: Request): Response | null {
   if (!UNSAFE_METHODS.has(req.method)) return null
   const appUrl = process.env.APP_URL
+  if (!appUrl) {
+    console.warn('APP_URL is not set, so every change is refused (403).')
+  }
   if (appUrl && req.headers.get('origin') === appUrl) return null
   return Response.json({ error: 'Request not allowed.' }, { status: 403 })
 }

@@ -34,11 +34,12 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
 - Phase 4b (2026-12-18): Netlify project created by drag and drop (E1). Claude created the 3 GitHub environments, APP_ENV/APP_URL variables, 5 placeholder secrets each, production limited to main, and the ruleset (E3 and E4 via gh).
 - Phase 4 done (2026-12-18): Netlify project public, NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID set, PR #15 and fix PR #16 merged. Dev address and /api/health ("development") work.
 - Phase 5 code (Week 5): built on feature/database (Drizzle schema, migration, /api/entries with Zod, pages use the API, 98 tests). Week 5 uses one shared made-up user "Sam" until Week 6 login.
-- NEXT: you do the Neon steps (E5, E6); then merge feature/database.
+- Phase 6 code (Week 6): built on feature/auth (Google sign-in, Turnstile, session cookie, requireUser, Origin checks, 135 tests). security-reviewer: no High; Medium (no per-user limits) fixed with a 2000-entry cap, demo-once and Netlify rate limits; Lows fixed: Turnstile hostname check and timeout. code-reviewer: no Must fix; fixed expired-session handling, CLAUDE.md, APP_URL hint. Claude set SESSION_SECRET in all 3 environments (never shown).
+- NEXT (you, about 1 h 15): Neon (E5, E6), Turnstile (E8), Google Client ID (E7), 5 lines in .env (E9), two-account test, 4 answers for docs/security.md. Then Claude merges PR #17 and the Week 6 PR, and deploys.
 
 Last checked: 2026-12-12. All work is on dev;
 main and test only have the first setup commit. lint, typecheck, test
-(98 tests) and build all pass on feature/database.
+(135 tests) and build all pass on feature/auth.
 
 ## Week 1
 
@@ -94,10 +95,10 @@ main and test only have the first setup commit. lint, typecheck, test
 
 | Item | Status | What we will do |
 | --- | --- | --- |
-| C6.1 npm script make-secret | FIXED | Added (not run) |
-| C6.2 Google sign-in and Turnstile on a login page | NOT DONE | Week 6 (option c) |
-| C6.3 POST /api/auth/google | NOT DONE | Week 5/6 (option c) |
-| C6.4 Session cookie, /api/auth/me, /api/auth/logout | NOT DONE | Week 5/6 (option c) |
-| C6.5 requireUser() on protected functions | NOT DONE | Week 5/6 (option c) |
-| C6.6 requireUser and two-user tests | NOT DONE | Week 5/6 (option c) |
-| C6.7 docs/security.md (A01, A02, A05, A07) | MISSING | Write it with you, in your words |
+| C6.1 npm script make-secret | FIXED | Added (not run by Claude; the 3 SESSION_SECRETs were made with the same command and piped straight into GitHub) |
+| C6.2 Google sign-in and Turnstile on a login page | WAITING FOR ME | Code done (/login). Needs the Google Client ID and Turnstile site key |
+| C6.3 POST /api/auth/google | FIXED | Turnstile first, then Google ID token (google-auth-library, audience GOOGLE_CLIENT_ID); users stores sub, first name, created_at |
+| C6.4 Session cookie, /api/auth/me, /api/auth/logout | FIXED | jose HS256; HttpOnly, Secure (not local), SameSite=Lax, Path=/, 7 days |
+| C6.5 requireUser() on protected functions | FIXED | On /api/entries and /api/auth/me; no DEMO user left; 401 signed out; 403 for POST/PATCH/DELETE from another Origin |
+| C6.6 requireUser and two-user tests | FIXED | netlify/tests/auth.test.ts and entriesApi.test.ts (fakes, no internet, no database) |
+| C6.7 docs/security.md (A01, A02, A05, A07) | WAITING FOR ME | 4 short answers in your own words |

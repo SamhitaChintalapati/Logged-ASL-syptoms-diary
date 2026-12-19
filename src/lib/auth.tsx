@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { SIGNED_OUT } from './api.ts'
 
 export type AuthState =
   | { status: 'loading' }
@@ -41,8 +42,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuth({ status: 'signed-in', firstName })
       })
       .catch(() => current && setAuth({ status: 'signed-out' }))
+    const onSignedOut = () => setAuth({ status: 'signed-out' })
+    window.addEventListener(SIGNED_OUT, onSignedOut)
     return () => {
       current = false
+      window.removeEventListener(SIGNED_OUT, onSignedOut)
     }
   }, [])
 

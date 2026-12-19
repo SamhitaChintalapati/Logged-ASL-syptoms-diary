@@ -10,6 +10,9 @@ export type EntriesDeps = {
   requireUser: (req: Request) => Promise<AuthResult>
 }
 
+// Keeps one person from filling the shared test database.
+export const MAX_ENTRIES_PER_USER = 2000
+
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status })
 }
@@ -34,12 +37,21 @@ export async function handleEntries(
       if (req.method === 'POST') {
         const input = await readInput(req)
         if (!input.success) return json({ error: input.error }, 400)
+        if ((await repo.count(userId)) >= MAX_ENTRIES_PER_USER) {
+          return json({ error: 'Your diary is full (2000 entries).' }, 400)
+        }
         return json(await repo.create(userId, input.data), 201)
       }
       return json({ error: 'Method not allowed.' }, 405)
     }
 
     if (id === 'demo' && req.method === 'POST') {
+      if ((await repo.count(userId)) > 0) {
+        return json(
+          { error: 'Demo entries can only be added to an empty diary.' },
+          400,
+        )
+      }
       const demo = demoEntries().map(({ date, category, rating, note }) => ({
         date,
         category,

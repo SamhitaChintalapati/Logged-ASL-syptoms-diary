@@ -87,3 +87,21 @@ describe('Sign-in', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('expired session', () => {
+  it('goes back to Sign in when the diary API says 401', async () => {
+    const api = installFakeApi()
+    render(
+      <MemoryRouter initialEntries={['/app/summary']}>
+        <App />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('Hi, Sam')).toBeInTheDocument()
+    api.endSession()
+    fireEvent.click(screen.getByRole('link', { name: 'Diary' }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Sign in' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})

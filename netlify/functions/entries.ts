@@ -15,4 +15,6 @@ export default async function entries(
 
 export const config: Config = {
   path: ['/api/entries', '/api/entries/:id'],
+  // At most 60 requests a minute from one visitor.
+  rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ['ip', 'domain'] },
 }

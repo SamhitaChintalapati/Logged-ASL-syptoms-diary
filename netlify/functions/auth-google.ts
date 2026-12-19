@@ -14,4 +14,8 @@ export default async function authGoogle(
   })
 }
 
-export const config: Config = { path: '/api/auth/google' }
+export const config: Config = {
+  path: '/api/auth/google',
+  // At most 10 sign-in attempts a minute from one visitor.
+  rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+}

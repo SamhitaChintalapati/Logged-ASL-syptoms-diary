@@ -69,6 +69,10 @@ export function installFakeApi({ userId = 'user-a', signedIn = true } = {}) {
           '/api/entries',
         ),
       ),
+    // Ends the session, like a cookie that has expired.
+    endSession() {
+      session = false
+    },
     // Makes every diary request fail, like a server or network problem.
     fail(on = true) {
       failing = on

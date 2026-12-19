@@ -10,12 +10,23 @@ export async function verifyTurnstile(
   if (!secret) return false
   const body = new URLSearchParams({ secret, response: token })
   if (ip) body.set('remoteip', ip)
-  const response = await fetch(
-    'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-    { method: 'POST', body },
-  )
-  const result = (await response.json()) as { success?: boolean }
-  return result.success === true
+  try {
+    const response = await fetch(
+      'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+      { method: 'POST', body, signal: AbortSignal.timeout(5000) },
+    )
+    if (!response.ok) return false
+    const result = (await response.json()) as {
+      success?: boolean
+      hostname?: string
+    }
+    // The check must have been passed on our own site.
+    const expectedHost = new URL(process.env.APP_URL ?? 'http://invalid')
+      .hostname
+    return result.success === true && result.hostname === expectedHost
+  } catch {
+    return false
+  }
 }
 
 export type GoogleProfile = { sub: string; firstName: string }
