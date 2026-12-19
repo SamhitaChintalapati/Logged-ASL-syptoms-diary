@@ -6,11 +6,11 @@ import {
   createSessionToken,
   sessionCookie,
 } from './session.ts'
-import type { GoogleProfile } from './verify.ts'
+import type { GoogleCheck } from './verify.ts'
 
 export type LoginDeps = {
   verifyTurnstile: (token: string, ip: string | undefined) => Promise<boolean>
-  verifyGoogleToken: (idToken: string) => Promise<GoogleProfile | null>
+  verifyGoogleToken: (idToken: string) => Promise<GoogleCheck>
   upsertUser: (googleSub: string, firstName: string) => Promise<string>
 }
 
@@ -42,10 +42,18 @@ export async function handleGoogleLogin(
     if (!(await deps.verifyTurnstile(body.data.turnstileToken, ip))) {
       return json({ error: 'The bot check failed. Please try again.' }, 403)
     }
-    const profile = await deps.verifyGoogleToken(body.data.credential)
-    if (!profile) {
-      return json({ error: 'Google sign-in failed. Please try again.' }, 401)
+    const google = await deps.verifyGoogleToken(body.data.credential)
+    if (!google.ok) {
+      console.warn('Google sign-in refused:', google.reason)
+      // Outside production, say why (a short label, nothing personal).
+      const reason =
+        process.env.APP_ENV === 'production' ? {} : { reason: google.reason }
+      return json(
+        { error: 'Google sign-in failed. Please try again.', ...reason },
+        401,
+      )
     }
+    const { profile } = google
 
     const userId = await deps.upsertUser(profile.sub, profile.firstName)
     const token = await createSessionToken({

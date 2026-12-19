@@ -59,9 +59,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const body = (await response.json().catch(() => ({}))) as {
         firstName?: string
         error?: string
+        reason?: string
       }
       if (!response.ok || !body.firstName) {
-        throw new Error(body.error ?? 'Sign-in failed. Please try again.')
+        const message = body.error ?? 'Sign-in failed. Please try again.'
+        throw new Error(body.reason ? `${message} (${body.reason})` : message)
       }
       setAuth({ status: 'signed-in', firstName: body.firstName })
     },
