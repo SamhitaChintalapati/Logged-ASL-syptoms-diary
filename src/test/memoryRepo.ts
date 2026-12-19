@@ -15,6 +15,9 @@ export function createMemoryRepo(): EntryRepo & {
     async list(userId) {
       return rows.filter((row) => row.userId === userId).map((row) => row.entry)
     },
+    async count(userId) {
+      return rows.filter((row) => row.userId === userId).length
+    },
     async get(userId, id) {
       return own(userId, id)?.entry
     },

@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, count, eq } from 'drizzle-orm'
 import type { Entry } from '../../src/lib/entries.ts'
 import type { EntryInput } from '../../src/lib/entrySchema.ts'
 import type { EntryRepo } from './entryRepoType.ts'
@@ -36,6 +36,14 @@ export const drizzleEntryRepo: EntryRepo = {
       .where(eq(entries.userId, userId))
       .orderBy(asc(entries.createdAt))
     return rows.map(toEntry)
+  },
+
+  async count(userId) {
+    const [row] = await getDb()
+      .select({ total: count() })
+      .from(entries)
+      .where(eq(entries.userId, userId))
+    return row.total
   },
 
   async get(userId, id) {

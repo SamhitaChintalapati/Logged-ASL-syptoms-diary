@@ -1,13 +1,17 @@
 import { isValidId } from '../../src/lib/entries.ts'
 import { entryInputSchema } from '../../src/lib/entrySchema.ts'
 import { demoEntries } from '../../src/mocks/demoEntries.ts'
+import type { AuthResult } from './authTypes.ts'
 import type { EntryRepo } from './entryRepoType.ts'
 
 export type EntriesDeps = {
   repo: EntryRepo
-  // Returns the signed-in user's id, or null if nobody is signed in.
-  getUserId: (req: Request) => Promise<string | null>
+  // Who is signed in? (401 if nobody, 403 for changes from another site.)
+  requireUser: (req: Request) => Promise<AuthResult>
 }
+
+// Keeps one person from filling the shared test database.
+export const MAX_ENTRIES_PER_USER = 2000
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status })
@@ -21,23 +25,33 @@ const notFound = () => json({ error: 'Entry not found.' }, 404)
 export async function handleEntries(
   req: Request,
   id: string | undefined,
-  { repo, getUserId }: EntriesDeps,
+  { repo, requireUser }: EntriesDeps,
 ): Promise<Response> {
   try {
-    const userId = await getUserId(req)
-    if (!userId) return json({ error: 'Please sign in.' }, 401)
+    const auth = await requireUser(req)
+    if (!auth.ok) return auth.response
+    const { userId } = auth.user
 
     if (id === undefined) {
       if (req.method === 'GET') return json(await repo.list(userId))
       if (req.method === 'POST') {
         const input = await readInput(req)
         if (!input.success) return json({ error: input.error }, 400)
+        if ((await repo.count(userId)) >= MAX_ENTRIES_PER_USER) {
+          return json({ error: 'Your diary is full (2000 entries).' }, 400)
+        }
         return json(await repo.create(userId, input.data), 201)
       }
       return json({ error: 'Method not allowed.' }, 405)
     }
 
     if (id === 'demo' && req.method === 'POST') {
+      if ((await repo.count(userId)) > 0) {
+        return json(
+          { error: 'Demo entries can only be added to an empty diary.' },
+          400,
+        )
+      }
       const demo = demoEntries().map(({ date, category, rating, note }) => ({
         date,
         category,

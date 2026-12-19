@@ -17,6 +17,8 @@ clear record of symptoms to bring to their doctor visits every few months.
 
 ## Features
 
+- **Sign in with Google:** each person keeps their own diary; nobody else
+  can see it. A Cloudflare Turnstile check stops bots.
 - **Quick log entry:** pick a date, tap one category (speech, swallowing,
   breathing, hands and arms, legs and walking, tiredness, other), rate how
   hard it was today from 1 to 5 ("your own rating, not a clinical score")
@@ -31,23 +33,30 @@ clear record of symptoms to bring to their doctor visits every few months.
 
 ## Data sources
 
-All data is made up. The demo diary belongs to a made-up user, "Sam, 58",
-with about 20 sample entries. The app never stores real patient data, names,
-dates of birth, contact details, locations or diagnoses.
+All data is made up. An empty diary can load 20 sample entries for a made-up
+user, "Sam, 58". Entries are kept in a test database (Neon). For each
+person, the app stores only their Google account id, first name and the
+entries they type: never real patient data, dates of birth, contact
+details, locations or diagnoses.
 
 ## Tech stack
 
 - React, Vite, TypeScript (strict), Tailwind CSS, React Router
 - ESLint, Prettier, Vitest and React Testing Library
-- Entries are saved in the browser's local storage for now. Netlify
-  Functions, Neon Postgres (Drizzle ORM) and Sign in with Google are
-  planned for later weeks.
+- Netlify Functions (`/api/*`), Neon Postgres with Drizzle ORM, Zod
+  validation
+- Sign in with Google (ID token checked on the server), Cloudflare
+  Turnstile, a signed HttpOnly session cookie (jose)
+- GitHub Actions: checks on every pull request, deploy to Netlify
 
 ## How to run it locally
 
 1. Open the project folder in VS Code.
-2. In the Explorer side bar, open **NPM SCRIPTS** and click **dev**.
-3. Open the address it shows (http://localhost:5173).
+2. Copy `.env.example` to `.env` and fill in your own values (never commit
+   `.env`).
+3. In the Explorer side bar, open **NPM SCRIPTS** and click **dev**
+   (`netlify dev`).
+4. Open http://localhost:8888.
 
 Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
@@ -65,8 +74,14 @@ Nobody pushes directly to `main`, `test` or `dev`.
 
 - No real health data: everything is made up demo data.
 - No secrets in the code. `.env` files are never committed.
-- Nothing is sent to a server yet: entries stay in your own browser.
+- Every API request checks who is signed in, and every database query is
+  filtered by that person's id, so nobody can read or change someone
+  else's entries. Every input is checked with Zod.
+- The session cookie is signed, HttpOnly, Secure and SameSite=Lax. Changes
+  from other websites are refused.
+- Secrets live only in GitHub and Netlify settings and in a local `.env`.
 - Analytics, when added, will never include health data.
+- See `docs/security.md` for more.
 
 ## Credits
 

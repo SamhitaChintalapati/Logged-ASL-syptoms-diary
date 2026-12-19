@@ -10,9 +10,9 @@ It does not diagnose or give medical advice; it shows a disclaimer.
 
 ## Stack
 
-Now (Weeks 3-4): entries are saved only in the browser's local storage, with
-made-up demo data in src/mocks/. No database or sign-in yet. The backend,
-database and auth below arrive in Weeks 5-6.
+Now (Weeks 5-6): entries are stored in Neon through /api/entries; people
+sign in with Google and only ever see their own entries. Made-up demo data
+for "Sam, 58" lives in src/mocks/ (the diary's "Add 20 made-up demo entries").
 
 - Frontend: React + Vite + TypeScript (strict) + Tailwind CSS + React Router
 - Backend: Netlify Functions v2 in netlify/functions (TypeScript),

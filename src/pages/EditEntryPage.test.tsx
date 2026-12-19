@@ -13,16 +13,18 @@ const sample: NewEntry[] = [
 let api: ReturnType<typeof installFakeApi>
 let saved: Entry[]
 
-function renderAt(path: string) {
-  return render(
+async function renderAt(path: string) {
+  const view = render(
     <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   )
+  await screen.findByRole('button', { name: 'Sign out' })
+  return view
 }
 
 async function openEdit(entry: Entry) {
-  renderAt(`/app/entries/${entry.id}/edit`)
+  await renderAt(`/app/entries/${entry.id}/edit`)
   await screen.findByRole('button', { name: 'Save' })
 }
 
@@ -37,7 +39,7 @@ describe('EditEntryPage', () => {
   })
 
   it('opens from the diary with the entry already filled in', async () => {
-    renderAt('/app')
+    await renderAt('/app')
     fireEvent.click(
       await screen.findByRole('link', { name: /^Edit Speech entry/ }),
     )
@@ -134,7 +136,7 @@ describe('EditEntryPage', () => {
   })
 
   it('says so when the entry does not exist', async () => {
-    renderAt(`/app/entries/${crypto.randomUUID()}/edit`)
+    await renderAt(`/app/entries/${crypto.randomUUID()}/edit`)
     expect(await screen.findByText(/could not be found/)).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Save' }),
@@ -142,14 +144,14 @@ describe('EditEntryPage', () => {
   })
 
   it('says so for an address that is not an entry id', async () => {
-    renderAt('/app/entries/not-an-id/edit')
+    await renderAt('/app/entries/not-an-id/edit')
     expect(screen.getByText(/could not be found/)).toBeInTheDocument()
-    expect(api.fetchMock).not.toHaveBeenCalled()
+    expect(api.entryRequests()).toHaveLength(0)
   })
 
   it('shows a friendly error if the entry cannot be loaded', async () => {
     api.fail()
-    renderAt(`/app/entries/${saved[0].id}/edit`)
+    await renderAt(`/app/entries/${saved[0].id}/edit`)
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'could not be loaded',
     )

@@ -9,6 +9,8 @@ export class ApiError extends Error {
   }
 }
 
+export const SIGNED_OUT = 'logged:signed-out'
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
@@ -17,6 +19,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   })
   const body = await response.json().catch(() => ({}))
   if (!response.ok) {
+    // The session ended (for example after 7 days): go back to Sign in.
+    if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT))
     throw new ApiError(response.status, body.error ?? 'Request failed')
   }
   return body as T

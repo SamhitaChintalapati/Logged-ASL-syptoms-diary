@@ -1,13 +1,29 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { config } from '../functions/entries.ts'
-import { handleEntries } from '../lib/entriesApi.ts'
+import { handleEntries, MAX_ENTRIES_PER_USER } from '../lib/entriesApi.ts'
+import { config as googleConfig } from '../functions/auth-google.ts'
 import { createMemoryRepo } from '../../src/test/memoryRepo.ts'
 import type { Entry } from '../../src/lib/entries.ts'
+import type { AuthResult } from '../lib/authTypes.ts'
 
 const good = { date: '2026-11-01', category: 'Speech', rating: 3, note: 'Slow' }
 
 let repo: ReturnType<typeof createMemoryRepo>
+
+// A stand-in for requireUser(): signed in as userId, or 401 when null.
+function signedInAs(userId: string | null) {
+  return async (): Promise<AuthResult> =>
+    userId
+      ? { ok: true, user: { userId, firstName: 'Test' } }
+      : {
+          ok: false,
+          response: Response.json(
+            { error: 'Please sign in.' },
+            { status: 401 },
+          ),
+        }
+}
 
 // Calls the API as the given user (null = not signed in).
 function call(
@@ -20,7 +36,7 @@ function call(
     method,
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  return handleEntries(req, id, { repo, getUserId: async () => userId })
+  return handleEntries(req, id, { repo, requireUser: signedInAs(userId) })
 }
 
 beforeEach(() => {
@@ -77,7 +93,7 @@ describe('/api/entries', () => {
     })
     const response = await handleEntries(req, undefined, {
       repo,
-      getUserId: async () => 'a',
+      requireUser: signedInAs('a'),
     })
     expect(response.status).toBe(400)
   })
@@ -140,5 +156,26 @@ describe('two users', () => {
 
     // A's entry is unchanged.
     expect(await (await call('a', 'GET', id)).json()).toMatchObject(good)
+  })
+})
+
+describe('limits', () => {
+  it('adds demo entries only to an empty diary', async () => {
+    expect((await call('a', 'POST', 'demo')).status).toBe(201)
+    const again = await call('a', 'POST', 'demo')
+    expect(again.status).toBe(400)
+    expect(await repo.list('a')).toHaveLength(20)
+  })
+
+  it('refuses new entries when the diary is full', async () => {
+    repo.count = async () => MAX_ENTRIES_PER_USER
+    const response = await call('a', 'POST', undefined, good)
+    expect(response.status).toBe(400)
+    expect(repo.rows).toHaveLength(0)
+  })
+
+  it('has rate limits on the entries and sign-in functions', () => {
+    expect(config.rateLimit).toMatchObject({ windowLimit: 60, windowSize: 60 })
+    expect(googleConfig.rateLimit).toMatchObject({ windowLimit: 10 })
   })
 })

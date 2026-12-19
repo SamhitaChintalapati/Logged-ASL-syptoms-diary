@@ -25,12 +25,14 @@ const entries: NewEntry[] = [
   },
 ]
 
-function renderAt(path: string) {
-  return render(
+async function renderAt(path: string) {
+  const view = render(
     <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   )
+  await screen.findByRole('button', { name: 'Sign out' })
+  return view
 }
 
 let api: ReturnType<typeof installFakeApi>
@@ -45,9 +47,9 @@ describe('SummaryPage', () => {
     vi.restoreAllMocks()
   })
 
-  it('opens from the main navigation on any page', () => {
+  it('opens from the main navigation on any page', async () => {
     for (const path of ['/', '/app', '/app/log']) {
-      const { unmount } = renderAt(path)
+      const { unmount } = await renderAt(path)
       const nav = screen.getByRole('navigation', { name: 'Main' })
       fireEvent.click(within(nav).getByRole('link', { name: 'Visit summary' }))
       expect(
@@ -60,8 +62,8 @@ describe('SummaryPage', () => {
     }
   })
 
-  it('shows the date range, the day it was made and the rating label', () => {
-    renderAt('/app/summary')
+  it('shows the date range, the day it was made and the rating label', async () => {
+    await renderAt('/app/summary')
     expect(
       screen.getByText(
         `From ${formatDate(daysAgo(90))} to ${formatDate(daysAgo(0))}. Made on ${formatDate(daysAgo(0))}.`,
@@ -76,8 +78,10 @@ describe('SummaryPage', () => {
   })
 
   it('says it is loading, then groups the last 90 days by category in order, newest first', async () => {
-    renderAt('/app/summary')
-    expect(screen.getByText('Loading your summary…')).toBeInTheDocument()
+    api.pause()
+    await renderAt('/app/summary')
+    expect(await screen.findByText('Loading your summary…')).toBeInTheDocument()
+    api.resume()
     await screen.findByRole('region', { name: 'Breathing' })
     const headings = screen.getAllByRole('heading', { level: 2 })
     expect(headings.map((h) => h.textContent)).toEqual(['Speech', 'Breathing'])
@@ -94,7 +98,7 @@ describe('SummaryPage', () => {
   })
 
   it('shows only what was logged: no averages, trends or warnings', async () => {
-    renderAt('/app/summary')
+    await renderAt('/app/summary')
     await screen.findAllByRole('table')
     const main = screen.getByRole('main')
     expect(main).not.toHaveTextContent(
@@ -105,22 +109,22 @@ describe('SummaryPage', () => {
 
   it('shows a plain message when there is nothing to show', async () => {
     api = installFakeApi()
-    renderAt('/app/summary')
+    await renderAt('/app/summary')
     expect(
       await screen.findByText('No entries in the last 90 days.'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('Print opens the browser print dialog', () => {
+  it('Print opens the browser print dialog', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
-    renderAt('/app/summary')
+    await renderAt('/app/summary')
     fireEvent.click(screen.getByRole('button', { name: 'Print' }))
     expect(print).toHaveBeenCalledOnce()
   })
 
-  it('hides the navigation and Print button when printing', () => {
-    renderAt('/app/summary')
+  it('hides the navigation and Print button when printing', async () => {
+    await renderAt('/app/summary')
     expect(screen.getByRole('navigation', { name: 'Main' })).toHaveClass(
       'print:hidden',
     )
@@ -132,7 +136,7 @@ describe('SummaryPage', () => {
   it('shows the 20 demo entries on one summary', async () => {
     api = installFakeApi()
     await api.seed(demoEntries())
-    renderAt('/app/summary')
+    await renderAt('/app/summary')
     const rows = (await screen.findAllByRole('table')).flatMap((table) =>
       within(table).getAllByRole('row').slice(1),
     )
@@ -141,7 +145,7 @@ describe('SummaryPage', () => {
 
   it('shows a friendly error if the entries cannot be loaded', async () => {
     api.fail()
-    renderAt('/app/summary')
+    await renderAt('/app/summary')
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'could not be loaded',
     )
