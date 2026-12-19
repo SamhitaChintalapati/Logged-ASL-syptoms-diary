@@ -52,8 +52,10 @@ describe('DiaryPage', () => {
   })
 
   it('says it is loading, then shows the entries', async () => {
+    api.pause()
     await renderAt('/app')
-    expect(screen.getByText('Loading your diary…')).toBeInTheDocument()
+    expect(await screen.findByText('Loading your diary…')).toBeInTheDocument()
+    api.resume()
     await screen.findByRole('list', { name: 'Diary entries' })
     expect(screen.queryByText('Loading your diary…')).not.toBeInTheDocument()
   })

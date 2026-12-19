@@ -10,6 +10,9 @@ import { createMemoryRepo } from './memoryRepo.ts'
 export function installFakeApi({ userId = 'user-a', signedIn = true } = {}) {
   const repo = createMemoryRepo()
   let failing = false
+  // While paused, diary requests wait, so tests can see loading messages.
+  let paused: Promise<void> | null = null
+  let resume = () => {}
   let session = signedIn
   const requireUser = async (): Promise<AuthResult> =>
     session
@@ -25,6 +28,7 @@ export function installFakeApi({ userId = 'user-a', signedIn = true } = {}) {
   const fetchMock = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input), 'http://localhost')
+      if (paused && url.pathname.startsWith('/api/entries')) await paused
       if (failing && url.pathname.startsWith('/api/entries')) {
         return Response.json(
           { error: 'Something went wrong.' },
@@ -69,6 +73,16 @@ export function installFakeApi({ userId = 'user-a', signedIn = true } = {}) {
           '/api/entries',
         ),
       ),
+    // Holds diary requests until resume() is called.
+    pause() {
+      paused = new Promise((done) => {
+        resume = () => {
+          paused = null
+          done()
+        }
+      })
+    },
+    resume: () => resume(),
     // Ends the session, like a cookie that has expired.
     endSession() {
       session = false

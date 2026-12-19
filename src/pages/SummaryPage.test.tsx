@@ -78,8 +78,10 @@ describe('SummaryPage', () => {
   })
 
   it('says it is loading, then groups the last 90 days by category in order, newest first', async () => {
+    api.pause()
     await renderAt('/app/summary')
-    expect(screen.getByText('Loading your summary…')).toBeInTheDocument()
+    expect(await screen.findByText('Loading your summary…')).toBeInTheDocument()
+    api.resume()
     await screen.findByRole('region', { name: 'Breathing' })
     const headings = screen.getAllByRole('heading', { level: 2 })
     expect(headings.map((h) => h.textContent)).toEqual(['Speech', 'Breathing'])
