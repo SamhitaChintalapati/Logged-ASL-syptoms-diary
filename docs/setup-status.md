@@ -16,8 +16,6 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
   (as in docs/brief.md), then switch to a Neon database and Google login
   in Weeks 5 and 6. The brief will be updated then.
 - Agent files: replace mine with the exact section D versions.
-- About page: when the database or analytics arrive (Weeks 5-6), update
-  "Where the data comes from" on /about (it says nothing is sent to a server).
 
 ## Phases
 
@@ -34,11 +32,13 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
 - Phase 3d About page (/about): merged (PR #14). Phase 3 done.
 - Phase 4a code part (ci-cd.yml, netlify.toml, /api/health, netlify-cli, @netlify/functions, db:migrate placeholder): built on feature/pipeline.
 - Phase 4b (2026-12-18): Netlify project created by drag and drop (E1). Claude created the 3 GitHub environments, APP_ENV/APP_URL variables, 5 placeholder secrets each, production limited to main, and the ruleset (E3 and E4 via gh).
-- NEXT: you add NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID (E2, E3), make the Netlify project public, then merge PR #15.
+- Phase 4 done (2026-12-18): Netlify project public, NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID set, PR #15 and fix PR #16 merged. Dev address and /api/health ("development") work.
+- Phase 5 code (Week 5): built on feature/database (Drizzle schema, migration, /api/entries with Zod, pages use the API, 98 tests). Week 5 uses one shared made-up user "Sam" until Week 6 login.
+- NEXT: you do the Neon steps (E5, E6); then merge feature/database.
 
 Last checked: 2026-12-12. All work is on dev;
 main and test only have the first setup commit. lint, typecheck, test
-(90 tests) and build all pass on feature/pipeline.
+(98 tests) and build all pass on feature/database.
 
 ## Week 1
 
@@ -75,19 +75,19 @@ main and test only have the first setup commit. lint, typecheck, test
 | Item | Status | What we will do |
 | --- | --- | --- |
 | C4.1 ci-cd.yml and netlify.toml | FIXED | Added exactly as in section D (feature/pipeline) |
-| C4.2 Netlify secrets, 3 environments, variables and secrets | WAITING FOR ME | Environments, variables, placeholder secrets and production-only-from-main: done. Still needed: repository secrets NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID |
+| C4.2 Netlify secrets, 3 environments, variables and secrets | FIXED | Repository secrets, 3 environments with APP_ENV/APP_URL and 5 secrets each, production only from main |
 | C4.3 netlify/functions/health.ts | FIXED | GET /api/health returns { status: "ok", env: APP_ENV or "local" }, with tests |
-| C4.4 Quality check on PRs; dev/test/prod addresses; /api/health | MISSING | After C4.1 to C4.3 |
+| C4.4 Quality check on PRs; dev/test/prod addresses; /api/health | PARTIAL | Quality runs on every PR; dev address and /api/health work. Test and production addresses come with the release (Phase 7) |
 | C4.5 Ruleset protect-main-test-dev | FIXED | Active on main, test, dev: no deletion, no force push, PR required (0 approvals), quality check required |
 
 ## Week 5
 
 | Item | Status | What we will do |
 | --- | --- | --- |
-| C5.1 docs/data-model.md | NOT DONE | Week 5 (decided: option c) |
-| C5.2 Neon branches and DATABASE_URL | NOT DONE | Week 5/6 (option c) |
-| C5.3 Drizzle, schema, migrations, netlify dev | NOT DONE | Week 5/6 (option c) |
-| C5.4 /api/<resource> functions with Zod and user filtering | NOT DONE | Week 5/6 (option c) |
+| C5.1 docs/data-model.md | FIXED | users and entries (entries.user_id references users.id) |
+| C5.2 Neon branches and DATABASE_URL | WAITING FOR ME | Neon project, 3 branches, DATABASE_URL in 3 GitHub environments and .env |
+| C5.3 Drizzle, schema, migrations, netlify dev | FIXED | src/db/schema.ts, drizzle/0000 migration, db:generate and db:migrate, dev runs netlify dev |
+| C5.4 /api/<resource> functions with Zod and user filtering | FIXED | /api/entries list, create, get, update, delete (+ demo); Zod; 200/201/400/401/404/500; every query filtered by user id; pages have loading and error states |
 | C5.5 .env.example with names only | FIXED | Added (names only; APP_ENV=local and APP_URL=localhost are not secrets) |
 
 ## Week 6

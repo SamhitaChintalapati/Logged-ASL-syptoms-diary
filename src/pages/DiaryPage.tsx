@@ -1,22 +1,25 @@
 import { useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog.tsx'
+import { Loading, LoadError } from '../components/LoadState.tsx'
+import { addDemoEntries, deleteEntry } from '../lib/api.ts'
 import {
   CATEGORIES,
-  deleteEntry,
   formatDate,
-  loadEntries,
   sortNewestFirst,
   type Category,
   type Entry,
 } from '../lib/entries.ts'
+import { useEntries } from '../lib/useEntries.ts'
 import { primaryButton, secondaryButton } from '../styles.ts'
 
 type Filter = Category | 'All'
 
 function DiaryPage() {
-  // Read once when the page opens, so a newly saved entry is always shown.
-  const [entries, setEntries] = useState(() => sortNewestFirst(loadEntries()))
+  // Loaded each time the page opens, so a newly saved entry is always shown.
+  const { state, reload, change } = useEntries()
+  const entries = state.status === 'ready' ? sortNewestFirst(state.entries) : []
+  const [addingDemo, setAddingDemo] = useState(false)
   const [filter, setFilter] = useState<Filter>('All')
   // A short message after a change, for example "Entry updated."
   const location = useLocation()
@@ -28,17 +31,31 @@ function DiaryPage() {
   const [deleting, setDeleting] = useState<Entry | undefined>()
   const deleteButton = useRef<HTMLButtonElement | null>(null)
 
-  function confirmDelete() {
+  async function confirmDelete() {
     if (!deleting) return
+    const { id } = deleting
+    setDeleting(undefined)
+    noticeRef.current?.focus()
     try {
-      deleteEntry(deleting.id)
-      setEntries(sortNewestFirst(loadEntries()))
+      await deleteEntry(id)
+      change((list) => list.filter((entry) => entry.id !== id))
       setNotice('Entry deleted.')
     } catch {
       setNotice('Sorry, the entry could not be deleted. Please try again.')
     }
-    setDeleting(undefined)
-    noticeRef.current?.focus()
+  }
+
+  async function addDemo() {
+    setAddingDemo(true)
+    try {
+      await addDemoEntries()
+      setNotice('20 made-up demo entries added.')
+      reload()
+    } catch {
+      setNotice('Sorry, the demo entries could not be added. Please try again.')
+    } finally {
+      setAddingDemo(false)
+    }
   }
 
   function cancelDelete() {
@@ -79,10 +96,27 @@ function DiaryPage() {
           )}
         </div>
 
-        {entries.length === 0 ? (
-          <p className="mt-10 text-xl">
-            No entries yet. Use “Log a symptom” to add your first one.
-          </p>
+        {state.status === 'loading' ? (
+          <Loading what="your diary" />
+        ) : state.status === 'error' ? (
+          <LoadError onRetry={reload} />
+        ) : entries.length === 0 ? (
+          <div className="mt-10">
+            <p className="text-xl">
+              No entries yet. Use “Log a symptom” to add your first one.
+            </p>
+            <p className="mt-4">
+              Just trying the app? Add 20 made-up entries for “Sam, 58”.
+            </p>
+            <button
+              type="button"
+              onClick={addDemo}
+              aria-disabled={addingDemo}
+              className={`mt-4 ${secondaryButton}`}
+            >
+              {addingDemo ? 'Adding…' : 'Add 20 made-up demo entries'}
+            </button>
+          </div>
         ) : (
           <>
             <div className="mt-10">

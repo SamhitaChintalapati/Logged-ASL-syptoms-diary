@@ -21,8 +21,8 @@ const errorText = 'mt-2 font-semibold text-red-800'
 type EntryFormProps = {
   // Starting values. A new entry starts with today's date and nothing picked.
   initial?: NewEntry
-  // Saves the entry. If it throws, the form shows a friendly error.
-  onSave: (entry: NewEntry) => void
+  // Saves the entry. If it fails, the form shows a friendly error.
+  onSave: (entry: NewEntry) => Promise<void>
   // When set, this message is shown after saving and the form is cleared
   // for the next entry.
   savedMessage?: string
@@ -49,9 +49,11 @@ function EntryForm({
   const [errors, setErrors] = useState<EntryErrors>({})
   const [saved, setSaved] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
+  const [saving, setSaving] = useState(false)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (saving) return
     const entry = { date, category, rating, note: note.trim() }
     const found = validateEntry(entry, today)
     setErrors(found)
@@ -68,12 +70,15 @@ function EntryForm({
       }
       return
     }
+    setSaving(true)
     try {
-      onSave({ ...entry, category: category!, rating: rating! })
+      await onSave({ ...entry, category: category!, rating: rating! })
     } catch {
       setSaved(false)
       setSaveFailed(true)
       return
+    } finally {
+      setSaving(false)
     }
     setSaveFailed(false)
     if (!savedMessage) return
@@ -88,7 +93,7 @@ function EntryForm({
     <>
       <p className="rounded-lg border-2 border-amber-300 bg-amber-50 px-4 py-3 font-medium">
         Demo only: please do not enter real personal or health information.
-        Entries are saved only in this browser.
+        Entries are saved in a test database.
       </p>
 
       <form
@@ -204,8 +209,7 @@ function EntryForm({
           <div role="alert">
             {saveFailed && (
               <p className="rounded-lg border-2 border-slate-400 px-4 py-3 text-xl font-semibold">
-                Sorry, the entry could not be saved in this browser. Please try
-                again.
+                Sorry, the entry could not be saved. Please try again.
               </p>
             )}
           </div>
@@ -217,8 +221,12 @@ function EntryForm({
             )}
           </div>
           <div className="flex flex-wrap gap-4">
-            <button type="submit" className={primaryButton}>
-              Save
+            <button
+              type="submit"
+              aria-disabled={saving}
+              className={primaryButton}
+            >
+              {saving ? 'Saving…' : 'Save'}
             </button>
             {secondaryAction}
           </div>

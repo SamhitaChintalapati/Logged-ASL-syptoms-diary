@@ -1,13 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from '../App.tsx'
-import {
-  CATEGORIES,
-  loadEntries,
-  STORAGE_KEY,
-  todayString,
-} from '../lib/entries.ts'
+import { CATEGORIES, todayString } from '../lib/entries.ts'
+import { installFakeApi } from '../test/fakeApi.ts'
+
+let api: ReturnType<typeof installFakeApi>
 
 function renderPage() {
   return render(
@@ -23,7 +21,7 @@ function save() {
 
 describe('QuickLogPage', () => {
   beforeEach(() => {
-    localStorage.setItem(STORAGE_KEY, '[]')
+    api = installFakeApi()
   })
 
   it('starts with today, all seven categories and the rating label', () => {
@@ -42,14 +40,16 @@ describe('QuickLogPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('saves an entry in 3 clicks starting from today', () => {
+  it('saves an entry in 3 clicks starting from today', async () => {
     renderPage()
     fireEvent.click(screen.getByRole('radio', { name: 'Breathing' }))
     fireEvent.click(screen.getByRole('radio', { name: '2' }))
     save()
 
-    expect(screen.getByRole('status')).toHaveTextContent('Entry saved.')
-    expect(loadEntries()).toMatchObject([
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Entry saved.'),
+    )
+    expect(await api.entries()).toMatchObject([
       { date: todayString(), category: 'Breathing', rating: 2, note: '' },
     ])
     // The form resets for the next entry.
@@ -65,7 +65,7 @@ describe('QuickLogPage', () => {
     expect(screen.getByRole('radio', { name: 'Tiredness' })).toBeChecked()
   })
 
-  it('saves the note', () => {
+  it('saves the note', async () => {
     renderPage()
     fireEvent.click(screen.getByRole('radio', { name: 'Other' }))
     fireEvent.click(screen.getByRole('radio', { name: '1' }))
@@ -73,7 +73,9 @@ describe('QuickLogPage', () => {
       target: { value: 'Cramp at night' },
     })
     save()
-    expect(loadEntries()[0].note).toBe('Cramp at night')
+    await waitFor(async () =>
+      expect((await api.entries())[0]?.note).toBe('Cramp at night'),
+    )
   })
 
   it('asks for a category and a rating and saves nothing', () => {
@@ -84,7 +86,7 @@ describe('QuickLogPage', () => {
       screen.getByText('Please pick a rating from 1 to 5.'),
     ).toBeInTheDocument()
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
-    expect(localStorage.getItem(STORAGE_KEY)).toBe('[]')
+    expect(api.fetchMock).not.toHaveBeenCalled()
   })
 
   it('moves to the first missing choice when Save is pressed', () => {
@@ -94,13 +96,13 @@ describe('QuickLogPage', () => {
     expect(screen.getByRole('radio', { name: '1' })).toHaveFocus()
   })
 
-  it('shows "Entry saved." right next to the Save button', () => {
+  it('shows "Entry saved." right next to the Save button', async () => {
     renderPage()
     fireEvent.click(screen.getByRole('radio', { name: 'Speech' }))
     fireEvent.click(screen.getByRole('radio', { name: '3' }))
     save()
     const status = screen.getByRole('status')
-    expect(status).toHaveTextContent('Entry saved.')
+    await waitFor(() => expect(status).toHaveTextContent('Entry saved.'))
     expect(status.nextElementSibling).toContainElement(
       screen.getByRole('button', { name: 'Save' }),
     )
@@ -117,7 +119,7 @@ describe('QuickLogPage', () => {
     expect(screen.getByLabelText('Date')).toHaveAccessibleDescription(
       'The date cannot be in the future.',
     )
-    expect(localStorage.getItem(STORAGE_KEY)).toBe('[]')
+    expect(api.fetchMock).not.toHaveBeenCalled()
   })
 
   it('limits the note to 280 characters and shows how many are left', () => {
@@ -135,23 +137,20 @@ describe('QuickLogPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows a friendly message if the browser cannot save', () => {
+  it('shows a friendly message if the server cannot save', async () => {
     renderPage()
-    const original = Storage.prototype.setItem
-    Storage.prototype.setItem = () => {
-      throw new Error('QuotaExceededError')
-    }
-    try {
-      fireEvent.click(screen.getByRole('radio', { name: 'Speech' }))
-      fireEvent.click(screen.getByRole('radio', { name: '3' }))
-      save()
-    } finally {
-      Storage.prototype.setItem = original
-    }
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'the entry could not be saved',
+    api.fail()
+    fireEvent.click(screen.getByRole('radio', { name: 'Speech' }))
+    fireEvent.click(screen.getByRole('radio', { name: '3' }))
+    save()
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'the entry could not be saved',
+      ),
     )
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    // The choices stay, so the user can just press Save again.
+    expect(screen.getByRole('radio', { name: 'Speech' })).toBeChecked()
   })
 
   it('does not ask for a name, birth date, contact details or diagnosis', () => {

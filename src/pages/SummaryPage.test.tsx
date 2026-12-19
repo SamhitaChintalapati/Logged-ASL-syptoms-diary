@@ -2,12 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.tsx'
-import {
-  formatDate,
-  STORAGE_KEY,
-  todayString,
-  type Entry,
-} from '../lib/entries.ts'
+import { formatDate, todayString, type NewEntry } from '../lib/entries.ts'
+import { demoEntries } from '../mocks/demoEntries.ts'
+import { installFakeApi } from '../test/fakeApi.ts'
 
 function daysAgo(days: number): string {
   const now = new Date()
@@ -16,12 +13,11 @@ function daysAgo(days: number): string {
   )
 }
 
-const entries: Entry[] = [
-  { id: 'a', date: daysAgo(3), category: 'Breathing', rating: 1, note: 'Fine' },
-  { id: 'b', date: daysAgo(1), category: 'Speech', rating: 5, note: '' },
-  { id: 'c', date: daysAgo(10), category: 'Breathing', rating: 4, note: '' },
+const entries: NewEntry[] = [
+  { date: daysAgo(3), category: 'Breathing', rating: 1, note: 'Fine' },
+  { date: daysAgo(1), category: 'Speech', rating: 5, note: '' },
+  { date: daysAgo(10), category: 'Breathing', rating: 4, note: '' },
   {
-    id: 'old',
     date: daysAgo(91),
     category: 'Tiredness',
     rating: 2,
@@ -37,9 +33,12 @@ function renderAt(path: string) {
   )
 }
 
+let api: ReturnType<typeof installFakeApi>
+
 describe('SummaryPage', () => {
-  beforeEach(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
+  beforeEach(async () => {
+    api = installFakeApi()
+    await api.seed(entries)
   })
 
   afterEach(() => {
@@ -76,8 +75,10 @@ describe('SummaryPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('groups the last 90 days by category in order, newest first', () => {
+  it('says it is loading, then groups the last 90 days by category in order, newest first', async () => {
     renderAt('/app/summary')
+    expect(screen.getByText('Loading your summary…')).toBeInTheDocument()
+    await screen.findByRole('region', { name: 'Breathing' })
     const headings = screen.getAllByRole('heading', { level: 2 })
     expect(headings.map((h) => h.textContent)).toEqual(['Speech', 'Breathing'])
 
@@ -92,8 +93,9 @@ describe('SummaryPage', () => {
     expect(screen.queryByText('Old')).not.toBeInTheDocument()
   })
 
-  it('shows only what was logged: no averages, trends or warnings', () => {
+  it('shows only what was logged: no averages, trends or warnings', async () => {
     renderAt('/app/summary')
+    await screen.findAllByRole('table')
     const main = screen.getByRole('main')
     expect(main).not.toHaveTextContent(
       /average|trend|warning|alert|worse|better/i,
@@ -101,11 +103,11 @@ describe('SummaryPage', () => {
     expect(main.innerHTML).not.toMatch(/red-|danger/)
   })
 
-  it('shows a plain message when there is nothing to show', () => {
-    localStorage.setItem(STORAGE_KEY, '[]')
+  it('shows a plain message when there is nothing to show', async () => {
+    api = installFakeApi()
     renderAt('/app/summary')
     expect(
-      screen.getByText('No entries in the last 90 days.'),
+      await screen.findByText('No entries in the last 90 days.'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
@@ -127,12 +129,21 @@ describe('SummaryPage', () => {
     )
   })
 
-  it('shows the 20 demo entries on one summary', () => {
-    localStorage.clear()
+  it('shows the 20 demo entries on one summary', async () => {
+    api = installFakeApi()
+    await api.seed(demoEntries())
     renderAt('/app/summary')
-    const rows = screen
-      .getAllByRole('table')
-      .flatMap((table) => within(table).getAllByRole('row').slice(1))
+    const rows = (await screen.findAllByRole('table')).flatMap((table) =>
+      within(table).getAllByRole('row').slice(1),
+    )
     expect(rows).toHaveLength(20)
+  })
+
+  it('shows a friendly error if the entries cannot be loaded', async () => {
+    api.fail()
+    renderAt('/app/summary')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'could not be loaded',
+    )
   })
 })

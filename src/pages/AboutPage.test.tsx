@@ -41,7 +41,8 @@ describe('AboutPage', () => {
     )
     expect(main).not.toHaveTextContent('Samhita')
     expect(main).toHaveTextContent('All data is made up')
-    expect(main).toHaveTextContent('saved only in this browser')
+    expect(main).toHaveTextContent('saved in a test database')
+    expect(main).toHaveTextContent('only ever sees their own entries')
     expect(
       screen.getByRole('complementary', { name: 'Safety notice' }),
     ).toBeInTheDocument()

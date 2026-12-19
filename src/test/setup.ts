@@ -1,10 +1,15 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { cleanup, configure } from '@testing-library/react'
+import { afterEach, vi } from 'vitest'
+
+// Pages load data asynchronously; give slow machines (and CI) time to
+// finish before a "findBy" gives up.
+configure({ asyncUtilTimeout: 3000 })
 
 // Vitest globals are off, so Testing Library cannot register cleanup itself.
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
 })
 
 // jsdom does not support <dialog> popups yet (real browsers do), so give

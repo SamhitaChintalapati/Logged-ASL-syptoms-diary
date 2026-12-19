@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import health, { config } from '../functions/health.ts'
+import { config, healthResponse } from '../functions/health.ts'
 
 describe('GET /api/health', () => {
   afterEach(() => {
@@ -11,19 +11,25 @@ describe('GET /api/health', () => {
     expect(config.path).toBe('/api/health')
   })
 
-  it('says ok and the environment from APP_ENV', async () => {
+  it('says ok, the environment and whether the database answers', async () => {
     vi.stubEnv('APP_ENV', 'staging')
-    const response = await health()
+    const response = await healthResponse(async () => true)
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toContain('application/json')
-    expect(await response.json()).toEqual({ status: 'ok', env: 'staging' })
+    expect(await response.json()).toEqual({
+      status: 'ok',
+      env: 'staging',
+      database: true,
+    })
   })
 
-  it('says "local" when APP_ENV is not set', async () => {
+  it('says "local" when APP_ENV is not set, and database false when down', async () => {
     vi.stubEnv('APP_ENV', '')
-    expect(await (await health()).json()).toEqual({
+    const response = await healthResponse(async () => false)
+    expect(await response.json()).toEqual({
       status: 'ok',
       env: 'local',
+      database: false,
     })
   })
 })

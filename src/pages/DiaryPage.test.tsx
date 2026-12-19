@@ -1,17 +1,15 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from '../App.tsx'
-import {
-  CATEGORIES,
-  loadEntries,
-  STORAGE_KEY,
-  type Entry,
-} from '../lib/entries.ts'
-
-function store(entries: Entry[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
-}
+import { CATEGORIES, type Entry, type NewEntry } from '../lib/entries.ts'
+import { installFakeApi } from '../test/fakeApi.ts'
 
 function renderAt(path: string) {
   return render(
@@ -21,34 +19,54 @@ function renderAt(path: string) {
   )
 }
 
+async function openDiary() {
+  renderAt('/app')
+  await screen.findByRole('list', { name: 'Diary entries' })
+}
+
 function shownItems() {
   return within(
     screen.getByRole('list', { name: 'Diary entries' }),
   ).getAllByRole('listitem')
 }
 
-const entries: Entry[] = [
-  { id: 'a', date: '2026-11-01', category: 'Speech', rating: 2, note: 'Slow' },
-  { id: 'b', date: '2026-12-01', category: 'Breathing', rating: 4, note: '' },
-  { id: 'c', date: '2026-11-01', category: 'Breathing', rating: 1, note: '' },
+function dialogButton(name: string) {
+  return within(screen.getByRole('dialog')).getByRole('button', { name })
+}
+
+const sample: NewEntry[] = [
+  { date: '2026-11-01', category: 'Speech', rating: 2, note: 'Slow' },
+  { date: '2026-12-01', category: 'Breathing', rating: 4, note: '' },
+  { date: '2026-11-01', category: 'Breathing', rating: 1, note: '' },
 ]
 
+let api: ReturnType<typeof installFakeApi>
+let saved: Entry[]
+
 describe('DiaryPage', () => {
-  beforeEach(() => {
-    store(entries)
+  beforeEach(async () => {
+    api = installFakeApi()
+    saved = await api.seed(sample)
   })
 
-  it('shows every entry, newest first, and same-day entries saved last first', () => {
+  it('says it is loading, then shows the entries', async () => {
     renderAt('/app')
+    expect(screen.getByText('Loading your diary…')).toBeInTheDocument()
+    await screen.findByRole('list', { name: 'Diary entries' })
+    expect(screen.queryByText('Loading your diary…')).not.toBeInTheDocument()
+  })
+
+  it('shows every entry, newest first, and same-day entries saved last first', async () => {
+    await openDiary()
     const items = shownItems()
     expect(items).toHaveLength(3)
     expect(items[0]).toHaveTextContent('1 December 2026')
-    expect(items[1]).toHaveTextContent('Breathing') // c was saved after a
+    expect(items[1]).toHaveTextContent('Breathing') // saved after Speech
     expect(items[2]).toHaveTextContent('Speech')
   })
 
-  it('shows date, category, labelled rating and note', () => {
-    renderAt('/app')
+  it('shows date, category, labelled rating and note', async () => {
+    await openDiary()
     const last = shownItems()[2]
     expect(last).toHaveTextContent('Sunday, 1 November 2026')
     expect(last).toHaveTextContent('Speech')
@@ -58,30 +76,49 @@ describe('DiaryPage', () => {
     expect(last).toHaveTextContent('Slow')
   })
 
-  it('shows nothing extra for an entry without a note', () => {
-    renderAt('/app')
+  it('shows nothing extra for an entry without a note', async () => {
+    await openDiary()
     const first = shownItems()[0]
     expect(first).not.toHaveTextContent('undefined')
     expect(first.querySelectorAll('p')).toHaveLength(3)
   })
 
-  it('shows a plain message when there are no entries', () => {
-    store([])
+  it('shows a plain message and a demo button when there are no entries', async () => {
+    api = installFakeApi()
     renderAt('/app')
-    expect(screen.getByText(/No entries yet/)).toBeInTheDocument()
+    expect(await screen.findByText(/No entries yet/)).toBeInTheDocument()
     expect(
       screen.queryByRole('list', { name: 'Diary entries' }),
     ).not.toBeInTheDocument()
   })
 
-  it('shows the made-up demo entries the first time', () => {
-    localStorage.clear()
+  it('adds the 20 made-up demo entries on request', async () => {
+    api = installFakeApi()
     renderAt('/app')
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Add 20 made-up demo entries',
+      }),
+    )
+    await screen.findByRole('list', { name: 'Diary entries' })
     expect(shownItems()).toHaveLength(20)
+    expect(await api.entries()).toHaveLength(20)
   })
 
-  it('has a labelled filter with All plus the seven categories, set to All', () => {
+  it('shows a friendly error and lets the user try again', async () => {
+    api.fail()
     renderAt('/app')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'your diary could not be loaded',
+    )
+    api.fail(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByRole('list', { name: 'Diary entries' })
+    expect(shownItems()).toHaveLength(3)
+  })
+
+  it('has a labelled filter with All plus the seven categories, set to All', async () => {
+    await openDiary()
     const filter = screen.getByLabelText('Show category')
     expect(filter).toHaveValue('All')
     const options = within(filter).getAllByRole('option')
@@ -91,9 +128,10 @@ describe('DiaryPage', () => {
     ])
   })
 
-  it('filters by category and back to All without changing any entry', () => {
-    renderAt('/app')
+  it('filters by category and back to All without changing any entry', async () => {
+    await openDiary()
     const filter = screen.getByLabelText('Show category')
+    const calls = api.fetchMock.mock.calls.length
 
     fireEvent.change(filter, { target: { value: 'Breathing' } })
     expect(shownItems()).toHaveLength(2)
@@ -104,11 +142,12 @@ describe('DiaryPage', () => {
 
     fireEvent.change(filter, { target: { value: 'All' } })
     expect(shownItems()).toHaveLength(3)
-    expect(localStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify(entries))
+    expect(api.fetchMock.mock.calls.length).toBe(calls) // nothing sent
+    expect(await api.entries()).toEqual(saved)
   })
 
-  it('says so when a category has no entries, and the filter still works', () => {
-    renderAt('/app')
+  it('says so when a category has no entries, and the filter still works', async () => {
+    await openDiary()
     fireEvent.change(screen.getByLabelText('Show category'), {
       target: { value: 'Tiredness' },
     })
@@ -116,8 +155,8 @@ describe('DiaryPage', () => {
     expect(screen.getByLabelText('Show category')).toBeEnabled()
   })
 
-  it('asks "Are you sure?" and names the entry before deleting', () => {
-    renderAt('/app')
+  it('asks "Are you sure?" and names the entry before deleting', async () => {
+    await openDiary()
     fireEvent.click(
       screen.getByRole('button', { name: /^Delete Speech entry/ }),
     )
@@ -126,91 +165,78 @@ describe('DiaryPage', () => {
       'This deletes the Speech entry from Sunday, 1 November 2026. You cannot undo this.',
     )
     expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
-    expect(loadEntries()).toEqual(entries)
+    expect(await api.entries()).toEqual(saved)
   })
 
-  it('deletes only that entry, keeps it deleted, and moves focus to the list', () => {
-    renderAt('/app')
+  it('deletes only that entry, keeps it deleted, and moves focus to the list', async () => {
+    await openDiary()
     fireEvent.click(
       screen.getByRole('button', { name: /^Delete Speech entry/ }),
     )
-    fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'Delete',
-      }),
-    )
+    fireEvent.click(dialogButton('Delete'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(shownItems()).toHaveLength(2)
-    expect(loadEntries()).toEqual([entries[1], entries[2]])
     const notice = screen.getByRole('status', { name: 'Changes' })
-    expect(notice).toHaveTextContent('Entry deleted.')
     expect(notice).toHaveFocus()
+    await waitFor(() => expect(notice).toHaveTextContent('Entry deleted.'))
+    expect(shownItems()).toHaveLength(2)
+    expect(await api.entries()).toEqual([saved[1], saved[2]])
   })
 
   it.each([
-    [
-      'Cancel',
-      () =>
-        fireEvent.click(
-          within(screen.getByRole('dialog')).getByRole('button', {
-            name: 'Cancel',
-          }),
-        ),
-    ],
+    ['Cancel', () => fireEvent.click(dialogButton('Cancel'))],
     // Pressing Escape makes the browser close the dialog.
     ['Escape', () => screen.getByRole<HTMLDialogElement>('dialog').close()],
   ])(
     '%s keeps the entry and returns focus to its Delete button',
-    (_, cancel) => {
-      renderAt('/app')
+    async (_, cancel) => {
+      await openDiary()
       const button = screen.getByRole('button', {
         name: /^Delete Speech entry/,
       })
       fireEvent.click(button)
       cancel()
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-      expect(loadEntries()).toEqual(entries)
+      expect(await api.entries()).toEqual(saved)
       expect(shownItems()).toHaveLength(3)
       expect(button).toHaveFocus()
     },
   )
 
-  it('says so if the entry could not be deleted', () => {
-    renderAt('/app')
+  it('says so if the entry could not be deleted, and keeps it', async () => {
+    await openDiary()
     fireEvent.click(
       screen.getByRole('button', { name: /^Delete Speech entry/ }),
     )
-    localStorage.setItem(STORAGE_KEY, 'not json')
-    fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'Delete',
-      }),
+    api.fail()
+    fireEvent.click(dialogButton('Delete'))
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Changes' })).toHaveTextContent(
+        'could not be deleted',
+      ),
     )
-    expect(screen.getByRole('status', { name: 'Changes' })).toHaveTextContent(
-      'could not be deleted',
-    )
-    expect(localStorage.getItem(STORAGE_KEY)).toBe('not json')
+    expect(shownItems()).toHaveLength(3)
+    api.fail(false)
+    expect(await api.entries()).toEqual(saved)
   })
 
-  it('shows "No entries yet" after deleting the last one', () => {
-    store([entries[0]])
-    renderAt('/app')
+  it('shows "No entries yet" after deleting the last one', async () => {
+    api = installFakeApi()
+    await api.seed([sample[0]])
+    await openDiary()
     fireEvent.click(screen.getByRole('button', { name: /^Delete/ }))
-    fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'Delete',
-      }),
-    )
-    expect(screen.getByText(/No entries yet/)).toBeInTheDocument()
-    expect(loadEntries()).toEqual([])
+    fireEvent.click(dialogButton('Delete'))
+    expect(await screen.findByText(/No entries yet/)).toBeInTheDocument()
+    expect(await api.entries()).toEqual([])
   })
 
-  it('shows a newly saved entry after logging it', () => {
+  it('shows a newly saved entry after logging it', async () => {
     renderAt('/app/log')
     fireEvent.click(screen.getByRole('radio', { name: 'Tiredness' }))
     fireEvent.click(screen.getByRole('radio', { name: '3' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Entry saved.')
     fireEvent.click(screen.getByRole('link', { name: 'Back to diary' }))
+    await screen.findByRole('list', { name: 'Diary entries' })
     expect(shownItems()).toHaveLength(4)
     expect(shownItems()[0]).toHaveTextContent('Tiredness')
   })
