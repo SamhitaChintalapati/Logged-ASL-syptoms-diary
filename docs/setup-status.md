@@ -2,9 +2,10 @@
 
 - App name: Logged: an ALS symptom diary
 - Repository: https://github.com/SamhitaChintalapati/Logged-ASL-syptoms-diary
-- Production address: (not yet)
-- Test address: (not yet)
-- Dev address: (not yet)
+- Netlify project: dynamic-tartufo-1827ef (rename optional; if renamed, update APP_URL in the 3 GitHub environments and the README)
+- Production address: https://dynamic-tartufo-1827ef.netlify.app
+- Test address: https://test--dynamic-tartufo-1827ef.netlify.app
+- Dev address: https://dev--dynamic-tartufo-1827ef.netlify.app
 
 Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
 (ASK = my work and the course instructions disagree, so I need to decide).
@@ -30,12 +31,14 @@ Status key: OK, FIXED, PARTIAL, MISSING, WAITING FOR ME, NOT DONE, ASK
 - Phase 3c page 2, Diary list with filter (/app, Issue #3): merged (PR #11).
 - Phase 3c page 3, Edit and delete (Issue #4): merged (PR #12).
 - Phase 3c page 4, Visit summary (/app/summary, Issue #5) and main navigation: merged (PR #13). Demo summary prints on one page (checked with Chrome print to PDF).
-- Phase 3d About page (/about): built on feature/about-page.
-- NEXT: Phase 4, Week 4 pipeline (ci-cd.yml, netlify.toml, /api/health, Netlify and GitHub settings).
+- Phase 3d About page (/about): merged (PR #14). Phase 3 done.
+- Phase 4a code part (ci-cd.yml, netlify.toml, /api/health, netlify-cli, @netlify/functions, db:migrate placeholder): built on feature/pipeline.
+- Phase 4b (2026-12-18): Netlify project created by drag and drop (E1). Claude created the 3 GitHub environments, APP_ENV/APP_URL variables, 5 placeholder secrets each, production limited to main, and the ruleset (E3 and E4 via gh).
+- NEXT: you add NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID (E2, E3), make the Netlify project public, then merge PR #15.
 
 Last checked: 2026-12-12. All work is on dev;
 main and test only have the first setup commit. lint, typecheck, test
-(87 tests) and build all pass on feature/about-page.
+(90 tests) and build all pass on feature/pipeline.
 
 ## Week 1
 
@@ -53,7 +56,7 @@ main and test only have the first setup commit. lint, typecheck, test
 | C2.4 .claude/settings.json denies .env, .env.*, *.pem | OK | Nothing |
 | C2.5 .gitignore entries | OK | Nothing |
 | C2.6 PR template | FIXED | Removed stray handbook text |
-| C2.7 README.md | FIXED | Real README written (badge and live links after Week 4) |
+| C2.7 README.md | FIXED | Real README with CI-CD badge and live links |
 | C2.8 Landing page | OK | Nothing (disclaimer is in the banner on every page) |
 | C2.9 One Issue per main feature | OK | Nothing (#2 to #6) |
 
@@ -71,11 +74,11 @@ main and test only have the first setup commit. lint, typecheck, test
 
 | Item | Status | What we will do |
 | --- | --- | --- |
-| C4.1 ci-cd.yml and netlify.toml | MISSING | Add them exactly as in section D |
-| C4.2 Netlify secrets, 3 environments, variables and secrets | MISSING | Browser steps E1 to E3 (you do these) |
-| C4.3 netlify/functions/health.ts | MISSING | Add it |
+| C4.1 ci-cd.yml and netlify.toml | FIXED | Added exactly as in section D (feature/pipeline) |
+| C4.2 Netlify secrets, 3 environments, variables and secrets | WAITING FOR ME | Environments, variables, placeholder secrets and production-only-from-main: done. Still needed: repository secrets NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID |
+| C4.3 netlify/functions/health.ts | FIXED | GET /api/health returns { status: "ok", env: APP_ENV or "local" }, with tests |
 | C4.4 Quality check on PRs; dev/test/prod addresses; /api/health | MISSING | After C4.1 to C4.3 |
-| C4.5 Ruleset protect-main-test-dev | MISSING | Browser step E4 (you do it) |
+| C4.5 Ruleset protect-main-test-dev | FIXED | Active on main, test, dev: no deletion, no force push, PR required (0 approvals), quality check required |
 
 ## Week 5
 
@@ -85,13 +88,13 @@ main and test only have the first setup commit. lint, typecheck, test
 | C5.2 Neon branches and DATABASE_URL | NOT DONE | Week 5/6 (option c) |
 | C5.3 Drizzle, schema, migrations, netlify dev | NOT DONE | Week 5/6 (option c) |
 | C5.4 /api/<resource> functions with Zod and user filtering | NOT DONE | Week 5/6 (option c) |
-| C5.5 .env.example with names only | MISSING | Add it |
+| C5.5 .env.example with names only | FIXED | Added (names only; APP_ENV=local and APP_URL=localhost are not secrets) |
 
 ## Week 6
 
 | Item | Status | What we will do |
 | --- | --- | --- |
-| C6.1 npm script make-secret | MISSING | Add it |
+| C6.1 npm script make-secret | FIXED | Added (not run) |
 | C6.2 Google sign-in and Turnstile on a login page | NOT DONE | Week 6 (option c) |
 | C6.3 POST /api/auth/google | NOT DONE | Week 5/6 (option c) |
 | C6.4 Session cookie, /api/auth/me, /api/auth/logout | NOT DONE | Week 5/6 (option c) |
